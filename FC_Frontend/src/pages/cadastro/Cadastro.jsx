@@ -22,6 +22,8 @@ export default function Cadastro() {
     handleGoogleCredentialResponse,
   } = useCadastro();
 
+  const erroTelefone = /telefone/i.test(erro);
+
   return (
     <div className={styles.page}>
       <Header logado={false} />
@@ -31,7 +33,7 @@ export default function Cadastro() {
           <h1 className={styles.titulo}>Crie sua Conta</h1>
 
           {erro && (
-            <div className={styles.erro}>
+            <div className={styles.erro} role="alert">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="20"
@@ -111,7 +113,11 @@ export default function Cadastro() {
             </div>
 
             <div className={styles.campo}>
-              <div className={styles.inputWrapper}>
+              <div
+                className={`${styles.inputWrapper} ${
+                  erroTelefone ? styles.inputWrapperErro : ""
+                }`}
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
@@ -134,6 +140,7 @@ export default function Cadastro() {
                   onChange={handleTelefoneChange}
                   className={styles.input}
                   autoComplete="tel"
+                  aria-invalid={erroTelefone}
                 />
               </div>
             </div>

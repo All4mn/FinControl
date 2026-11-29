@@ -13,6 +13,8 @@ export default function CompletarCadastro() {
     handleSubmit,
   } = useCompletarCadastro();
 
+  const erroTelefone = /telefone/i.test(erro);
+
   return (
     <div className={styles.page}>
       <Header logado={false} />
@@ -26,7 +28,7 @@ export default function CompletarCadastro() {
           </p>
 
           {erro && (
-            <div className={styles.erro}>
+            <div className={styles.erro} role="alert">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="20"
@@ -106,7 +108,11 @@ export default function CompletarCadastro() {
             </div>
 
             <div className={styles.campo}>
-              <div className={styles.inputWrapper}>
+              <div
+                className={`${styles.inputWrapper} ${
+                  erroTelefone ? styles.inputWrapperErro : ""
+                }`}
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
@@ -129,6 +135,7 @@ export default function CompletarCadastro() {
                   onChange={handleTelefoneChange}
                   className={styles.input}
                   autoComplete="tel"
+                  aria-invalid={erroTelefone}
                 />
               </div>
             </div>

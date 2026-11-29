@@ -6,7 +6,7 @@
 import { eq, and, desc, isNull, sql } from "drizzle-orm";
 import { db } from "../../config/drizzle.js";
 import { usuario } from "../../db/schema.js";
-import { normalizarEmail } from "./usuario.utils.js";
+import { normalizarEmail, normalizarTelefone } from "./usuario.utils.js";
 
 // Converte chaves camelCase (retorno do Drizzle) para snake_case,
 // mantendo o mesmo formato que o restante da aplicação espera.
@@ -92,6 +92,7 @@ export class UsuarioRepository {
    * Cria um novo usuário.
    */
   async create({ nome_usuario, email_usuario, senha_usuario, telefone_usuario }) {
+    const telefoneNormalizado = normalizarTelefone(telefone_usuario);
     const rows = await db
       .insert(usuario)
       .values(
@@ -99,7 +100,7 @@ export class UsuarioRepository {
           nomeUsuario: nome_usuario,
           emailUsuario: normalizarEmail(email_usuario),
           senhaUsuario: senha_usuario,
-          telefoneUsuario: telefone_usuario,
+          telefoneUsuario: telefoneNormalizado || null,
           idStatusUsuario: 1,
         }),
       )
@@ -114,6 +115,20 @@ export class UsuarioRepository {
       .select(camposPublicos)
       .from(usuario)
       .where(sql`lower(trim(${usuario.emailUsuario})) = ${emailNormalizado}`);
+
+    return rows[0] ?? null;
+  }
+
+  async buscarPorTelefone(telefone) {
+    const telefoneNormalizado = normalizarTelefone(telefone);
+    if (!telefoneNormalizado) {
+      return null;
+    }
+
+    const rows = await db
+      .select(camposPublicos)
+      .from(usuario)
+      .where(eq(usuario.telefoneUsuario, telefoneNormalizado));
 
     return rows[0] ?? null;
   }
@@ -145,13 +160,14 @@ export class UsuarioRepository {
     email_usuario,
     telefone_usuario = null,
   }) {
+    const telefoneNormalizado = normalizarTelefone(telefone_usuario);
     const rows = await db
       .insert(usuario)
       .values(
         semUndefined({
           nomeUsuario: nome_usuario,
           emailUsuario: normalizarEmail(email_usuario),
-          telefoneUsuario: telefone_usuario,
+          telefoneUsuario: telefoneNormalizado || null,
           googleIdUsuario: google_id,
           idStatusUsuario: 1,
         }),
@@ -198,7 +214,10 @@ export class UsuarioRepository {
               ? normalizarEmail(email_usuario)
               : undefined,
           senhaUsuario: senha_usuario,
-          telefoneUsuario: telefone_usuario,
+          telefoneUsuario:
+            telefone_usuario !== undefined
+              ? normalizarTelefone(telefone_usuario) || null
+              : undefined,
         }),
       )
       .where(eq(usuario.idUsuario, id))

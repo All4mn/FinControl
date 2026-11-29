@@ -9,7 +9,11 @@ import {
   verifySessionToken,
 } from "../../config/session.js";
 import { responderErro } from "../../Errors/responderErro.js";
-import { ehHashBcrypt, normalizarEmail } from "./usuario.utils.js";
+import {
+  ehHashBcrypt,
+  normalizarEmail,
+  normalizarTelefone,
+} from "./usuario.utils.js";
 
 export class UsuarioBcryptController {
   constructor(service) {
@@ -131,10 +135,7 @@ export class UsuarioBcryptController {
       const email = normalizarEmail(dados.email_usuario);
       const senha =
         typeof dados.senha_usuario === "string" ? dados.senha_usuario : "";
-      const telefone =
-        typeof dados.telefone_usuario === "string"
-          ? dados.telefone_usuario.trim()
-          : "";
+      const telefone = normalizarTelefone(dados.telefone_usuario);
 
       if (!nome || !email || !senha.trim() || !telefone) {
         return res.status(400).send({
@@ -301,8 +302,7 @@ export class UsuarioBcryptController {
       }
       return res.status(200).send({ sucesso: true, dados: usuario });
     } catch (err) {
-      console.error("Erro ao atualizar usuário:", err.message);
-      return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
+      return responderErro(res, err, "Erro ao atualizar usuário:", "Erro interno");
     }
   }
 

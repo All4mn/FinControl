@@ -13,7 +13,7 @@ export const validarCadastro = (data) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
     return "Por favor, informe um email válido.";
   }
-  if (!data.telefone.trim()) {
+  if (!data.telefone.replace(/\D/g, "")) {
     return "Por favor, informe seu telefone.";
   }
   if (data.senha.length < 6) {

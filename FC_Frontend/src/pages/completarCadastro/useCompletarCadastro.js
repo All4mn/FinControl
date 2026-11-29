@@ -5,6 +5,9 @@ import { validarCompletarCadastro, formatarTelefone } from "./CompletarCadastroS
 
 const API_BASE_URL = import.meta.env.VITE_BACKEND_RENDER_URL || "http://localhost:3000";
 
+const extrairMensagemErro = (err, fallback) =>
+  err?.response?.data?.mensagem || err?.response?.data?.message || fallback;
+
 export const useCompletarCadastro = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -60,11 +63,12 @@ export const useCompletarCadastro = () => {
       return;
     }
 
+    setErro("");
     setCarregando(true);
     try {
       const dadosAtualizacao = {
         nome_usuario: formData.nome.trim(),
-        email_usuario: formData.email.trim(),
+        email_usuario: formData.email.trim().toLowerCase(),
         telefone_usuario: formData.telefone.replace(/\D/g, ""),
       };
 
@@ -78,7 +82,11 @@ export const useCompletarCadastro = () => {
       navigate("/dashboard");
     } catch (err) {
       console.error("Erro ao completar cadastro:", err);
-      setErro(err.response?.data?.mensagem || "Erro ao completar cadastro. Tente novamente.");
+      const mensagemPadrao =
+        err.response?.status === 409
+          ? "Já existe uma conta cadastrada com este e-mail ou telefone."
+          : "Erro ao completar cadastro. Tente novamente.";
+      setErro(extrairMensagemErro(err, mensagemPadrao));
     } finally {
       setCarregando(false);
     }

@@ -6,10 +6,12 @@
 import { CarteiraRepository } from "../carteira/carteira.repository.js";
 import { ContaRepository } from "../conta/conta.repository.js";
 import { AppError } from "../../Errors/AppError.js";
-import { normalizarEmail } from "./usuario.utils.js";
+import { normalizarEmail, normalizarTelefone } from "./usuario.utils.js";
 
 const MENSAGEM_EMAIL_DUPLICADO =
   "Já existe uma conta cadastrada com este e-mail.";
+const MENSAGEM_TELEFONE_DUPLICADO =
+  "Já existe uma conta cadastrada com este número de telefone.";
 
 export class UsuarioService {
   constructor(repository) {
@@ -64,6 +66,25 @@ export class UsuarioService {
     return emailNormalizado;
   }
 
+  async garantirTelefoneDisponivel(telefone, idUsuarioIgnorado = null) {
+    const telefoneNormalizado = normalizarTelefone(telefone);
+    if (!telefoneNormalizado) {
+      return null;
+    }
+
+    const usuarioExistente =
+      await this.repository.buscarPorTelefone(telefoneNormalizado);
+    if (
+      usuarioExistente &&
+      (idUsuarioIgnorado === null ||
+        Number(usuarioExistente.id_usuario) !== Number(idUsuarioIgnorado))
+    ) {
+      throw new AppError(MENSAGEM_TELEFONE_DUPLICADO, 409);
+    }
+
+    return telefoneNormalizado;
+  }
+
   async executarCriacaoUsuario(criarFn) {
     let novoUsuario;
     try {
@@ -90,15 +111,20 @@ export class UsuarioService {
     if (!senha_usuario || senha_usuario.trim() === "") {
       throw new AppError("Senha é obrigatória", 400);
     }
+    if (!normalizarTelefone(telefone_usuario)) {
+      throw new AppError("Telefone é obrigatório", 400);
+    }
 
     const emailNormalizado = await this.garantirEmailDisponivel(email_usuario);
+    const telefoneNormalizado =
+      await this.garantirTelefoneDisponivel(telefone_usuario);
 
     return await this.executarCriacaoUsuario(() =>
       this.repository.create({
         nome_usuario: nome_usuario.trim(),
         email_usuario: emailNormalizado,
         senha_usuario,
-        telefone_usuario,
+        telefone_usuario: telefoneNormalizado,
       }),
     );
   }
@@ -109,6 +135,14 @@ export class UsuarioService {
       throw new AppError("E-mail é obrigatório", 400);
     }
     return await this.repository.buscarPorEmail(emailNormalizado);
+  }
+
+  async buscarPorTelefone(telefone) {
+    const telefoneNormalizado = normalizarTelefone(telefone);
+    if (!telefoneNormalizado) {
+      return null;
+    }
+    return await this.repository.buscarPorTelefone(telefoneNormalizado);
   }
 
   async buscarPorEmailComSenha(email) {
@@ -131,13 +165,15 @@ export class UsuarioService {
     }
 
     const emailNormalizado = await this.garantirEmailDisponivel(email_usuario);
+    const telefoneNormalizado =
+      await this.garantirTelefoneDisponivel(telefone_usuario);
 
     return await this.executarCriacaoUsuario(() =>
       this.repository.createWithGoogle({
         google_id,
         nome_usuario: nome_usuario.trim(),
         email_usuario: emailNormalizado,
-        telefone_usuario,
+        telefone_usuario: telefoneNormalizado,
       }),
     );
   }
@@ -146,19 +182,35 @@ export class UsuarioService {
     id,
     { nome_usuario, email_usuario, senha_usuario, telefone_usuario },
   ) {
-    if (!id) throw new Error("ID é obrigatório");
+    if (!id) throw new AppError("ID é obrigatório", 400);
     if (!nome_usuario || nome_usuario.trim() === "") {
-      throw new Error("Nome de usuário é obrigatório");
-    }
-    if (!email_usuario || email_usuario.trim() === "") {
-      throw new Error("E-mail é obrigatório");
+      throw new AppError("Nome de usuário é obrigatório", 400);
     }
 
+    const emailNormalizado = normalizarEmail(email_usuario);
+    if (!emailNormalizado) {
+      throw new AppError("E-mail é obrigatório", 400);
+    }
+
+    const usuarioComMesmoEmail =
+      await this.repository.buscarPorEmail(emailNormalizado);
+    if (
+      usuarioComMesmoEmail &&
+      Number(usuarioComMesmoEmail.id_usuario) !== Number(id)
+    ) {
+      throw new AppError(MENSAGEM_EMAIL_DUPLICADO, 409);
+    }
+
+    const telefoneNormalizado =
+      telefone_usuario !== undefined
+        ? await this.garantirTelefoneDisponivel(telefone_usuario, id)
+        : undefined;
+
     return await this.repository.update(id, {
-      nome_usuario,
-      email_usuario,
+      nome_usuario: nome_usuario.trim(),
+      email_usuario: emailNormalizado,
       senha_usuario,
-      telefone_usuario,
+      telefone_usuario: telefoneNormalizado,
     });
   }
 

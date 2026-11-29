@@ -67,7 +67,7 @@ export const useCadastro = () => {
       console.error("Erro no cadastro:", err);
       const mensagemPadrao =
         err.response?.status === 409
-          ? "Já existe uma conta cadastrada com este e-mail."
+          ? "Já existe uma conta cadastrada com este e-mail ou telefone."
           : "Erro ao realizar cadastro. Tente novamente.";
       setErro(extrairMensagemErro(err, mensagemPadrao));
     } finally {
