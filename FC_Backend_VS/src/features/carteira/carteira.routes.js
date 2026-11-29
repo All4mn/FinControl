@@ -9,6 +9,9 @@ const carteiraController = new CarteiraController(carteiraService);
 
 export async function carteiraRoutes(app) {
   app.get("/", { preHandler: [requireAuth] }, carteiraController.listar);
+  app.get('/lid/:lid', async (req,res)=>{
+  return carteiraController.findUserCarteiraByLid(req,res)
+  })
   app.get(
     "/usuario/:id_usuario",
     { preHandler: [requireAuth] },
@@ -27,5 +30,5 @@ export async function carteiraRoutes(app) {
   );
   // A criação e exclusão de carteira não são permitidas manualmente.
   // A carteira é criada automaticamente ao registrar o usuário.
-  app.put("/:id", { preHandler: [requireAuth] }, carteiraController.atualizar);
+  app.put("/:id", { preHandler: [requireAuth] }, carteiraController.atualizar)
 }
