@@ -2,6 +2,7 @@ import Header from "../../components/componentesPadrao/headerLogged/HeaderLogged
 import Footer from "../../components/componentesPadrao/footer/Footer.jsx";
 import ControlesAcessibilidade from "../../components/acessibilidade/ControlesAcessibilidade.jsx";
 import styles from "./Configuracoes.module.css";
+import ExcluirConta from "../../components/acessibilidade/ExcluirConta.jsx";
 
 export default function Configuracoes() {
   return (
@@ -18,6 +19,12 @@ export default function Configuracoes() {
               Acessibilidade
             </h2>
             <ControlesAcessibilidade />
+          </section>
+          <section className={styles.card} aria-labelledby="acessibilidade-title">
+            <h2 id="acessibilidade-title" className={styles.sectionTitle}>
+              Excluir Conta
+            </h2>
+            <ExcluirConta/>
           </section>
         </div>
       </main>
