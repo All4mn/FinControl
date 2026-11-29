@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
 import Header from "../../components/componentesPadrao/header/Header";
 import Footer from "../../components/componentesPadrao/footer/Footer";
 import styles from "./Cadastro.module.css";
@@ -11,13 +12,18 @@ export default function Cadastro() {
     mostrarSenha,
     mostrarConfirmarSenha,
     carregando,
+    carregandoGoogle,
     erro,
+    setErro,
     handleChange,
     handleTelefoneChange,
     handleSubmit,
     toggleMostrarSenha,
     toggleMostrarConfirmarSenha,
+    handleGoogleCredentialResponse,
   } = useCadastro();
+
+  const erroTelefone = /telefone/i.test(erro) && !/e-mail/i.test(erro);
 
   return (
     <div className={styles.page}>
@@ -28,7 +34,7 @@ export default function Cadastro() {
           <h1 className={styles.titulo}>Crie sua Conta</h1>
 
           {erro && (
-            <div className={styles.erro}>
+            <div className={styles.erro} role="alert">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="20"
@@ -108,7 +114,11 @@ export default function Cadastro() {
             </div>
 
             <div className={styles.campo}>
-              <div className={styles.inputWrapper}>
+              <div
+                className={`${styles.inputWrapper} ${
+                  erroTelefone ? styles.inputWrapperErro : ""
+                }`}
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
@@ -131,6 +141,7 @@ export default function Cadastro() {
                   onChange={handleTelefoneChange}
                   className={styles.input}
                   autoComplete="tel"
+                  aria-invalid={erroTelefone}
                 />
               </div>
             </div>
@@ -283,6 +294,27 @@ export default function Cadastro() {
               )}
             </button>
           </form>
+
+          <div className={styles.divisor}>
+            <span>ou</span>
+          </div>
+
+          <GoogleLogin
+            text="signup_with"
+            shape="rectangular"
+            width={300}
+            locale="pt-BR"
+            containerProps={{
+              style: {
+                pointerEvents: carregandoGoogle ? "none" : "auto",
+                opacity: carregandoGoogle ? 0.6 : 1,
+              },
+            }}
+            onSuccess={handleGoogleCredentialResponse}
+            onError={() =>
+              setErro("Erro ao cadastrar com Google. Tente novamente.")
+            }
+          />
 
           <p className={styles.linkLogin}>
             Já tem uma conta? <Link to="/login">Faça login</Link>
