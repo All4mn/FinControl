@@ -93,6 +93,18 @@
   color: #9ca3af;
 }
 
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .btnMostrarSenha {
   background: none;
   border: none;
@@ -227,30 +239,6 @@
 
 .linkCadastro a:hover {
   text-decoration: underline;
-}
-
-.btnAcessibilidade {
-  position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
-  background: #1e40af;
-  border: none;
-  border-radius: 50%;
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  cursor: pointer;
-  box-shadow: 0 4px 20px rgba(30, 64, 175, 0.4);
-  transition: all 0.2s ease;
-  z-index: 50;
-}
-
-.btnAcessibilidade:hover {
-  transform: scale(1.1);
-  box-shadow: 0 6px 25px rgba(30, 64, 175, 0.5);
 }
 
 @media (max-width: 640px) {
