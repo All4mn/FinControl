@@ -3,7 +3,7 @@
 // Acesso ao banco de dados para a tabela de usuario (via Drizzle ORM)
 // =============================================================================
 
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { db } from "../../config/drizzle.js";
 import { usuario } from "../../db/schema.js";
 
@@ -65,7 +65,10 @@ export class UsuarioRepository {
    */
   async findById(id) {
     const rows = await db
-      .select(camposPublicos)
+      .select({
+        ...camposPublicos,
+        usa_google: sql`${usuario.googleIdUsuario} IS NOT NULL`,
+      })
       .from(usuario)
       .where(eq(usuario.idUsuario, id));
     return rows[0] ? mapRow(rows[0]) : null;
