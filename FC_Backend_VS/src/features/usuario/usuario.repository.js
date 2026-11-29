@@ -66,7 +66,10 @@ export class UsuarioRepository {
    */
   async findById(id) {
     const rows = await db
-      .select(camposPublicos)
+      .select({
+        ...camposPublicos,
+        usa_google: sql`${usuario.googleIdUsuario} IS NOT NULL`,
+      })
       .from(usuario)
       .where(eq(usuario.idUsuario, id));
     return rows[0] ? mapRow(rows[0]) : null;
