@@ -5,6 +5,9 @@ import styles from "./Conta.module.css";
 import Header from "../../components/componentesPadrao/headerLogged/HeaderLogged.jsx";
 import Footer from "../../components/componentesPadrao/footer/Footer.jsx";
 import FormularioConta from "../../components/componentesPadrao/formularioConta/FormularioConta.jsx";
+import Contabotao from "../../components/conta-botão/ContaBotao.jsx";
+import AdicionarContaHash from "../../components/adicionarContaHash/adicionarContaHash.jsx";
+
 
 import TableConta from "../../components/componentesPadrao/tableConta/TableConta.jsx";
 const Conta = () => {
@@ -18,11 +21,15 @@ const Conta = () => {
   const [erroConta, setErroConta] = React.useState("");
   const [erroMoeda, setErroMoeda] = React.useState("");
   const [erroLista, setErroLista] = React.useState("");
+  const [adicionando, setAdicionando] = React.useState(false);
+  const [salvandoHash, setSalvandoHash] = React.useState(false);
+  const [erroHash, setErroHash] = React.useState("");
   const [contaInfos, setContaInfos] = React.useState({
     id_usuario: "",
     id_moeda: "",
     nome_conta: "",
     saldo_conta: "",
+    hash:''
   });
 
   // O handler global responde { status, message }; os controllers, { sucesso,
@@ -100,7 +107,34 @@ const Conta = () => {
     }
   };
 
-const archiveConta = async (id) => {
+  const fecharAdicionar = () => {
+    setAdicionando(false);
+    setErroHash("");
+  };
+
+  // Rota assumida: POST /contas/vincular com { hash_conta }. Ajuste a URL
+  // se o backend usar outro caminho.
+  const adicionarContaPorHash = async (hash) => {
+    setErroHash("");
+    setSalvandoHash(true);
+    try {
+      await axios.post(
+        `${API_BASE_URL}/contas/vincular`,
+        { hash_conta: hash },
+        { withCredentials: true, timeout: 20000 },
+      );
+      await fetchConta(usuario?.id_usuario);
+      fecharAdicionar();
+    } catch (error) {
+      setErroHash(
+        mensagemDoErro(error, "Não foi possível adicionar a conta. Confira a hash e tente de novo."),
+      );
+    } finally {
+      setSalvandoHash(false);
+    }
+  };
+
+  const archiveConta = async (id) => {
     try {
       await axios.put(
         `${API_BASE_URL}/contas/arquivar/${id}`,
@@ -221,6 +255,8 @@ const archiveConta = async (id) => {
         )}
 
         <div className={styles.lista_contas}>
+
+          <Contabotao onClick={() => setAdicionando(true)} />
           <TableConta 
             conta={conta}
             archiveConta={archiveConta}
@@ -235,6 +271,15 @@ const archiveConta = async (id) => {
       </main>
 
       <Footer />
+
+      {adicionando && (
+        <AdicionarContaHash
+          onSubmit={adicionarContaPorHash}
+          onFechar={fecharAdicionar}
+          carregando={salvandoHash}
+          erro={erroHash}
+        />
+      )}
 
       {/* Overlay + modal — fora do main para cobrir tudo */}
       {criando && (

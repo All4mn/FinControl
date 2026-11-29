@@ -5,6 +5,7 @@
 import { NotFound, RequiredFieldError } from "./conta.error.js";
 import { CarteiraRepository } from "../carteira/carteira.repository.js";
 import { CarteiraHasContaRepository } from "../carteiraHasConta/carteiraHasConta.repository.js";
+import bcrypt from "bcryptjs";
 
 export class ContaService {
   constructor(repository) {
@@ -15,8 +16,8 @@ export class ContaService {
 
   async findAll() {
     const response = await this.repository.findAll();
-    if(!response || response.length == 0){
-      throw new NotFound('Nenhuma conta encontrada')
+    if (!response || response.length == 0) {
+      throw new NotFound("Nenhuma conta encontrada");
     }
     return response;
   }
@@ -32,21 +33,36 @@ export class ContaService {
     if (!nome_conta || nome_conta.trim() === "") {
       throw new RequiredFieldError("Nome da conta é obrigatório");
     }
-    if (!id_usuario || !id_moeda || saldo_conta === undefined || saldo_conta === null || String(saldo_conta).trim() === "") {
-      throw new RequiredFieldError("Todos os campos são obrigatórios: id_usuario, id_moeda, nome_conta, saldo_conta");
+    if (
+      !id_usuario ||
+      !id_moeda ||
+      saldo_conta === undefined ||
+      saldo_conta === null ||
+      String(saldo_conta).trim() === ""
+    ) {
+      throw new RequiredFieldError(
+        "Todos os campos são obrigatórios: id_usuario, id_moeda, nome_conta, saldo_conta",
+      );
     }
     if (!Number.isFinite(Number(saldo_conta))) {
       throw new RequiredFieldError("O saldo inicial deve ser um número válido");
     }
 
-    // Transação: sem ela, uma falha ao criar carteira/víncio deixava a conta órfã,
-    // sem carteira_has_conta, e a conta sumia do saldo consolidado.
+    // Hash único da conta: o bcrypt já gera um salt aleatório a cada chamada,
+    // e o UUID + timestamp garantem que a entrada também nunca se repita.
+    // Gerado fora da transação para não segurar a conexão durante o custo do bcrypt.
+    const semente = `${id_usuario}:${id_moeda}:${nome_conta}:${Date.now()}:${crypto.randomUUID()}`;
+    const hash_conta = await bcrypt.hash(semente, 10);
+
     return await this.repository.withTransaction(async (client) => {
       const conta = await this.repository.create(
-        { id_usuario, id_moeda, nome_conta, saldo_conta },
+        { id_usuario, id_moeda, nome_conta, saldo_conta, hash_conta },
         client,
       );
-      const carteiras = await this.carteiraRepository.findByUsuario(id_usuario, client);
+      const carteiras = await this.carteiraRepository.findByUsuario(
+        id_usuario,
+        client,
+      );
       let carteira = carteiras[0];
       if (!carteira) {
         carteira = await this.carteiraRepository.create(
@@ -112,28 +128,27 @@ export class ContaService {
     return response;
   }
 
-// apenasAtivas: resultado vazio significa "sem conta ativa", não erro. O 404
+  // apenasAtivas: resultado vazio significa "sem conta ativa", não erro. O 404
   // aqui colocava o frontend de transações em falha permanente ao arquivar a
   // única conta do usuário.
-  async search(id, apenasAtivas = false){
-    if(!id || isNaN(id)){
-      throw new RequiredFieldError('Id não especificado')
+  async search(id, apenasAtivas = false) {
+    if (!id || isNaN(id)) {
+      throw new RequiredFieldError("Id não especificado");
     }
 
-    const user = await this.repository.findUserById(id)
-    if(!user || user.length == 0){
-      throw new NotFound('Usuario não encontrado')
+    const user = await this.repository.findUserById(id);
+    if (!user || user.length == 0) {
+      throw new NotFound("Usuario não encontrado");
     }
 
-    const response = await this.repository.search(id, apenasAtivas)
+    const response = await this.repository.search(id, apenasAtivas);
 
-    if(!response || response.length == 0){
+    if (!response || response.length == 0) {
       if (apenasAtivas) {
         return [];
       }
-      throw new NotFound('Usuario sem conta')
+      throw new NotFound("Usuario sem conta");
     }
-    return response
+    return response;
   }
 }
-

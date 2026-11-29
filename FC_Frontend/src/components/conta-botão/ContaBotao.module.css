@@ -1,0 +1,18 @@
+.btn-compartilhar {
+  margin-top: 1.75rem;
+  padding: 0.6rem 1.75rem;
+  background-color: #ffffff;
+  border: 1.5px solid #22c55e;
+  color: #16a34a;
+  border-radius: 999px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.btn-compartilhar:hover {
+  background-color: #22c55e;
+  color: #fff;
+}

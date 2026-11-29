@@ -45,6 +45,8 @@ export class ContaRepository {
       .select()
       .from(conta)
       .where(eq(conta.idConta, id));
+      console.log(rows[0]);
+      
     return rows[0] ? mapRow(rows[0]) : null;
   }
 
@@ -80,24 +82,25 @@ export class ContaRepository {
   }
 
   // 'tx' opcional: roda dentro da transação de conta.service.create.
-  async create(
-    { id_usuario, id_moeda, nome_conta, saldo_conta },
-    tx = null,
-  ) {
-    const executor = tx || db;
-    const rows = await executor
-      .insert(conta)
-      .values({
-        idUsuario: id_usuario,
-        idMoeda: id_moeda,
-        nomeConta: nome_conta,
-        saldoConta: saldo_conta,
-        ativo: sql`TRUE`,
-      })
-      .returning();
-    return mapRow(rows[0]);
-  }
-
+ // 'tx' opcional: roda dentro da transação de conta.service.create.
+async create(
+  { id_usuario, id_moeda, nome_conta, saldo_conta, hash_conta },
+  tx = null,
+) {
+  const executor = tx || db;
+  const rows = await executor
+    .insert(conta)
+    .values({
+      idUsuario: id_usuario,
+      idMoeda: id_moeda,
+      nomeConta: nome_conta,
+      saldoConta: saldo_conta,
+      hash: hash_conta,
+      ativo: sql`TRUE`,
+    })
+    .returning();
+  return mapRow(rows[0]);
+}
   async update(id, nome_conta) {
     const rows = await db
       .update(conta)
@@ -145,6 +148,7 @@ export class ContaRepository {
         saldo_conta: conta.saldoConta,
         nome_user: usuario.nomeUsuario,
         moeda: moeda.nomeMoeda,
+        hash:conta.hash,
         ativo: conta.ativo,
       })
       .from(conta)
