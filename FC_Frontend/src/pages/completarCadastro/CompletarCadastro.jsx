@@ -13,7 +13,7 @@ export default function CompletarCadastro() {
     handleSubmit,
   } = useCompletarCadastro();
 
-  const erroTelefone = /telefone/i.test(erro);
+  const erroTelefone = /telefone/i.test(erro) && !/e-mail/i.test(erro);
 
   return (
     <div className={styles.page}>

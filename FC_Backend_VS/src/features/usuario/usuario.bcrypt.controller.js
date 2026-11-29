@@ -205,19 +205,32 @@ export class UsuarioBcryptController {
 
       let usuario = await this.service.findByGoogleId(googleId);
       if (!usuario) {
-        // Primeiro acesso com esta conta Google: valida na regra de negócio
-        // se o e-mail normalizado já existe (ex: cadastro via formulário).
-        usuario = await this.service.createWithGoogle({
-          google_id: googleId,
-          nome_usuario: nome,
-          email_usuario: email,
-        });
+        const existente = await this.service.buscarPorEmail(email);
+        if (existente) {
+          const vinculado = await this.service.vincularGoogle(
+            existente.id_usuario,
+            googleId,
+          );
+          if (!vinculado) {
+            return res.status(409).send({
+              sucesso: false,
+              mensagem: "Esta conta já está vinculada a outra conta do Google.",
+            });
+          }
+          usuario = vinculado;
+        } else {
+          usuario = await this.service.createWithGoogle({
+            google_id: googleId,
+            nome_usuario: nome,
+            email_usuario: email,
+          });
+        }
       }
 
       if (!usuario) {
         return res.status(500).send({
           sucesso: false,
-          mensagem: "Não foi possível criar a conta com o Google.",
+          mensagem: "Não foi possível entrar com o Google.",
         });
       }
 

@@ -206,12 +206,19 @@ export class UsuarioService {
         ? await this.garantirTelefoneDisponivel(telefone_usuario, id)
         : undefined;
 
-    return await this.repository.update(id, {
-      nome_usuario: nome_usuario.trim(),
-      email_usuario: emailNormalizado,
-      senha_usuario,
-      telefone_usuario: telefoneNormalizado,
-    });
+    try {
+      return await this.repository.update(id, {
+        nome_usuario: nome_usuario.trim(),
+        email_usuario: emailNormalizado,
+        senha_usuario,
+        telefone_usuario: telefoneNormalizado,
+      });
+    } catch (err) {
+      if (err?.code === "23505") {
+        throw new AppError(MENSAGEM_EMAIL_DUPLICADO, 409);
+      }
+      throw err;
+    }
   }
 
   async delete(id) {

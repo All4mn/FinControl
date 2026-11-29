@@ -12,6 +12,7 @@ export default function Cadastro() {
     mostrarSenha,
     mostrarConfirmarSenha,
     carregando,
+    carregandoGoogle,
     erro,
     setErro,
     handleChange,
@@ -22,7 +23,7 @@ export default function Cadastro() {
     handleGoogleCredentialResponse,
   } = useCadastro();
 
-  const erroTelefone = /telefone/i.test(erro);
+  const erroTelefone = /telefone/i.test(erro) && !/e-mail/i.test(erro);
 
   return (
     <div className={styles.page}>
@@ -303,6 +304,12 @@ export default function Cadastro() {
             shape="rectangular"
             width={300}
             locale="pt-BR"
+            containerProps={{
+              style: {
+                pointerEvents: carregandoGoogle ? "none" : "auto",
+                opacity: carregandoGoogle ? 0.6 : 1,
+              },
+            }}
             onSuccess={handleGoogleCredentialResponse}
             onError={() =>
               setErro("Erro ao cadastrar com Google. Tente novamente.")

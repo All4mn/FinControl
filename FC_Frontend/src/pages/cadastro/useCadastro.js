@@ -20,6 +20,7 @@ export const useCadastro = () => {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [mostrarConfirmarSenha, setMostrarConfirmarSenha] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const [carregandoGoogle, setCarregandoGoogle] = useState(false);
   const [erro, setErro] = useState("");
 
   const handleChange = (e) => {
@@ -76,13 +77,15 @@ export const useCadastro = () => {
   };
 
   const handleGoogleCredentialResponse = async (response) => {
+    if (carregandoGoogle) return;
+
     if (!response?.credential) {
       setErro("Não foi possível obter o token do Google.");
       return;
     }
 
     setErro("");
-    setCarregando(true);
+    setCarregandoGoogle(true);
 
     try {
       const result = await axios.post(
@@ -118,7 +121,7 @@ export const useCadastro = () => {
         )
       );
     } finally {
-      setCarregando(false);
+      setCarregandoGoogle(false);
     }
   };
 
@@ -127,6 +130,7 @@ export const useCadastro = () => {
     mostrarSenha,
     mostrarConfirmarSenha,
     carregando,
+    carregandoGoogle,
     erro,
     setErro,
     handleChange,

@@ -131,7 +131,9 @@ export class UsuarioRepository {
     const rows = await db
       .select(camposPublicos)
       .from(usuario)
-      .where(eq(usuario.telefoneUsuario, telefoneNormalizado));
+      .where(
+        sql`regexp_replace(${usuario.telefoneUsuario}, '[^0-9]', '', 'g') = ${telefoneNormalizado}`,
+      );
 
     return rows[0] ?? null;
   }
