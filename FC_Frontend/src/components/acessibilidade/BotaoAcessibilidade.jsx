@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ControlesAcessibilidade from "./ControlesAcessibilidade.jsx";
+import ExcluirConta from "./ExcluirConta.jsx";
 import styles from "./BotaoAcessibilidade.module.css";
 
 export default function BotaoAcessibilidade() {
@@ -17,6 +18,7 @@ export default function BotaoAcessibilidade() {
           Acessibilidade
         </h2>
         <ControlesAcessibilidade />
+        <ExcluirConta/>
       </section>
       <button
         type="button"
