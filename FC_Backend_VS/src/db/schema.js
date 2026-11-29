@@ -109,6 +109,7 @@ export const conta = pgTable("conta", {
 	nomeConta: varchar("nome_conta", { length: 100 }).notNull(),
 	saldoConta: numeric("saldo_conta", { precision: 12, scale:  2 }),
 	ativo: varchar().default(true),
+	hash: varchar().notNull().unique()
 }, (table) => [
 	foreignKey({
 			columns: [table.idMoeda],
