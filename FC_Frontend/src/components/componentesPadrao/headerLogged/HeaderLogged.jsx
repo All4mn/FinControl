@@ -7,6 +7,10 @@ import styles from "./HeaderLogged.module.css";
 const API_BASE_URL =
   import.meta.env.VITE_BACKEND_RENDER_URL || "http://localhost:3000";
 
+const WHATSAPP_URL = "https://wa.me/5544999219153";
+// Prefixo que o link original já colocava antes da hash na mensagem.
+const PREFIXO_MENSAGEM = "!";
+
 export default function Header({ usuario, logado = false }) {
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [termoBusca, setTermoBusca] = useState("");
@@ -14,6 +18,7 @@ export default function Header({ usuario, logado = false }) {
   const [modalPerfilAberto, setModalPerfilAberto] = useState(false);
   const [userData, setUserData] = useState(null)
   const [hash, setHash] = useState(null)
+  const [abrindoZap, setAbrindoZap] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -70,7 +75,7 @@ export default function Header({ usuario, logado = false }) {
     { href: "/dashboard/relatorios", label: "Relatórios", icon: "chart" },
     { href: "/dashboard/arquivados", label: "Arquivados", icon: "archive" },
     { href: "/dashboard/conta", label: "Nova Conta", icon: "plus" },
-    { href:`https://wa.me/5544999219153?text=`, label: "Whatsapp", icon:"chat"}
+    { href: WHATSAPP_URL, label: "Whatsapp", icon: "chat" }
   ];
 
   const renderIcon = (icon) => {
@@ -202,33 +207,81 @@ export default function Header({ usuario, logado = false }) {
     }
   };
 
-  const redirectWhatsappWithToken = async ()=>{
-    // console.log(userData);
-    // const win = window.open('', '_blank');
-    if(!userData.data.dados.lid){
-      try {
-        if(!userData.data.dados.id_usuario) throw new Error('Id do usuário inexistente')
-          const response = await axios.get(`${API_BASE_URL}/usuarios/lid/id/${userData.data.dados.id_usuario}`)
-        if(!response){
-          throw new Error('Erro ao captar o lid do usuario pelo ID')
-      }
-      console.log(response, 'isso é a resposta ao primeiro clique');
-      setHash(response.data.dados[0].lid)
-      console.log(response.data.dados[0].lid,'aaaaaaaaaaaaaaaaaaa')
-      
-      await navigator.clipboard.writeText(response.data.dados)
-    } catch (error) {
-      console.error(error);
+  // Devolve a hash (lid) do usuário. Se ainda não existe, o backend cria agora.
+  const obterHash = async () => {
+    if (hash) return hash;
+
+    let dados = userData?.data?.dados;
+    if (!dados) {
+      const me = await axios.get(`${API_BASE_URL}/usuarios/me`, {
+        withCredentials: true,
+      });
+      dados = me.data?.dados;
     }
-  }else{
-    console.log('o caba tem token')
-    await navigator.clipboard.writeText(userData.data.dados.lid)
-    setHash(userData.data.dados.lid)
-    
-  }
-  // win.location.href = `https://wa.me/5544999219153?text=${hash}`
-    
-}
+    if (!dados?.id_usuario) throw new Error("Id do usuário inexistente");
+
+    if (dados.lid) {
+      setHash(dados.lid);
+      return dados.lid;
+    }
+
+    const resposta = await axios.get(
+      `${API_BASE_URL}/usuarios/lid/id/${dados.id_usuario}`,
+      { withCredentials: true },
+    );
+    const lid = resposta.data?.dados?.[0]?.lid;
+    if (!lid) throw new Error("O servidor não devolveu a hash");
+
+    setHash(lid);
+    return lid;
+  };
+
+  // O ClipboardItem aceita uma Promise: a cópia é pedida dentro do clique,
+  // enquanto o navegador ainda permite, e conclui quando a hash chega.
+  const copiarHash = async (promessaHash) => {
+    if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+      return navigator.clipboard.write([
+        new ClipboardItem({
+          "text/plain": promessaHash.then(
+            (valor) => new Blob([valor], { type: "text/plain" }),
+          ),
+        }),
+      ]);
+    }
+    return navigator.clipboard.writeText(await promessaHash);
+  };
+
+  // Fluxo: clique -> garante a hash -> copia -> abre o WhatsApp com a hash
+  // como mensagem pronta.
+  const redirectWhatsappWithToken = async (e) => {
+    e.preventDefault();
+    if (abrindoZap) return;
+    setAbrindoZap(true);
+
+    // Tudo abaixo até o window.open roda de forma síncrona no clique.
+    const promessaHash = obterHash();
+    const copia = copiarHash(promessaHash).catch((erro) => {
+      // Copiar é um extra: se falhar, o WhatsApp ainda abre com a hash.
+      console.warn("Não foi possível copiar a hash:", erro);
+    });
+    // Abrir a aba aqui, e não depois do await, evita o bloqueio de pop-up.
+    const aba = window.open("about:blank", "_blank");
+    if (aba) aba.opener = null;
+
+    try {
+      const hashFinal = await promessaHash;
+      await copia;
+      const url = `${WHATSAPP_URL}?text=${encodeURIComponent(PREFIXO_MENSAGEM + hashFinal)}`;
+      if (aba) aba.location.href = url;
+      else window.location.href = url;
+    } catch (erro) {
+      console.error("Erro ao preparar o WhatsApp:", erro);
+      if (aba) aba.close();
+      window.alert("Não foi possível gerar sua hash. Tente novamente em instantes.");
+    } finally {
+      setAbrindoZap(false);
+    }
+  };
 
   return (
     <header className={styles.header}>
@@ -257,21 +310,33 @@ export default function Header({ usuario, logado = false }) {
         {logado && ( 
           <>
             <nav className={styles.nav}>
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  to={link.label == 'Whatsapp'? `${link.href}!${hash}`: link.href}
-                  // to={link.label == 'Whatsapp'? '' : link.href}
-                  target={link.label === 'Whatsapp'?'_blank':'_self'}
-                  className={`${styles.navLink} ${location.pathname === link.href ? styles.navLinkAtivo : ""}`}
-                  onClick={link.label == 'Whatsapp'? ()=>{redirectWhatsappWithToken();
-                  }:()=>{console.log('teste sem zap');
-                  }}
-                >
-                  {renderIcon(link.icon)}
-                  <span>{link.label}</span>
-              </Link>
-              ))}
+              {navLinks.map((link) => {
+                const classe = `${styles.navLink} ${location.pathname === link.href ? styles.navLinkAtivo : ""}`;
+
+                if (link.label === "Whatsapp") {
+                  return (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={classe}
+                      onClick={redirectWhatsappWithToken}
+                      aria-busy={abrindoZap}
+                    >
+                      {renderIcon(link.icon)}
+                      <span>{abrindoZap ? "Abrindo..." : link.label}</span>
+                    </a>
+                  );
+                }
+
+                return (
+                  <Link key={link.href} to={link.href} className={classe}>
+                    {renderIcon(link.icon)}
+                    <span>{link.label}</span>
+                  </Link>
+                );
+              })}
             </nav>
 
             <div className={styles.acoes}>
