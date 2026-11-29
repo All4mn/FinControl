@@ -165,30 +165,6 @@
   text-decoration: underline;
 }
 
-.btnAcessibilidade {
-  position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
-  background: #1e40af;
-  border: none;
-  border-radius: 50%;
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  cursor: pointer;
-  box-shadow: 0 4px 20px rgba(30, 64, 175, 0.4);
-  transition: all 0.2s ease;
-  z-index: 50;
-}
-
-.btnAcessibilidade:hover {
-  transform: scale(1.1);
-  box-shadow: 0 6px 25px rgba(30, 64, 175, 0.5);
-}
-
 @media (max-width: 640px) {
   .card {
     padding: 2rem 1.5rem;
