@@ -109,10 +109,11 @@ export class UsuarioRepository {
   }
 
   async buscarPorEmail(email) {
+    const emailNormalizado = normalizarEmail(email);
     const rows = await db
       .select(camposPublicos)
       .from(usuario)
-      .where(sql`lower(trim(${usuario.emailUsuario})) = ${normalizarEmail(email)}`);
+      .where(sql`lower(trim(${usuario.emailUsuario})) = ${emailNormalizado}`);
 
     return rows[0] ?? null;
   }
@@ -192,7 +193,10 @@ export class UsuarioRepository {
       .set(
         semUndefined({
           nomeUsuario: nome_usuario,
-          emailUsuario: email_usuario,
+          emailUsuario:
+            email_usuario !== undefined
+              ? normalizarEmail(email_usuario)
+              : undefined,
           senhaUsuario: senha_usuario,
           telefoneUsuario: telefone_usuario,
         }),

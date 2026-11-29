@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
 import Header from "../../components/componentesPadrao/header/Header";
 import Footer from "../../components/componentesPadrao/footer/Footer";
 import styles from "./Cadastro.module.css";
@@ -12,11 +13,13 @@ export default function Cadastro() {
     mostrarConfirmarSenha,
     carregando,
     erro,
+    setErro,
     handleChange,
     handleTelefoneChange,
     handleSubmit,
     toggleMostrarSenha,
     toggleMostrarConfirmarSenha,
+    handleGoogleCredentialResponse,
   } = useCadastro();
 
   return (
@@ -283,6 +286,21 @@ export default function Cadastro() {
               )}
             </button>
           </form>
+
+          <div className={styles.divisor}>
+            <span>ou</span>
+          </div>
+
+          <GoogleLogin
+            text="signup_with"
+            shape="rectangular"
+            width={300}
+            locale="pt-BR"
+            onSuccess={handleGoogleCredentialResponse}
+            onError={() =>
+              setErro("Erro ao cadastrar com Google. Tente novamente.")
+            }
+          />
 
           <p className={styles.linkLogin}>
             Já tem uma conta? <Link to="/login">Faça login</Link>

@@ -5,6 +5,11 @@
 
 import { CarteiraRepository } from "../carteira/carteira.repository.js";
 import { ContaRepository } from "../conta/conta.repository.js";
+import { AppError } from "../../Errors/AppError.js";
+import { normalizarEmail } from "./usuario.utils.js";
+
+const MENSAGEM_EMAIL_DUPLICADO =
+  "Já existe uma conta cadastrada com este e-mail.";
 
 export class UsuarioService {
   constructor(repository) {
@@ -44,23 +49,31 @@ export class UsuarioService {
     return await this.repository.vincularGoogle(id_usuario, googleId);
   }
 
-  async create({ nome_usuario, email_usuario, senha_usuario, telefone_usuario }) {
-    if (!nome_usuario || nome_usuario.trim() === "") {
-      throw new Error("Nome de usuário é obrigatório");
-    }
-    if (!email_usuario || email_usuario.trim() === "") {
-      throw new Error("E-mail é obrigatório");
-    }
-    if (!senha_usuario || senha_usuario.trim() === "") {
-      throw new Error("Senha é obrigatória");
+  async garantirEmailDisponivel(email) {
+    const emailNormalizado = normalizarEmail(email);
+    if (!emailNormalizado) {
+      throw new AppError("E-mail é obrigatório", 400);
     }
 
-    const novoUsuario = await this.repository.create({
-      nome_usuario,
-      email_usuario,
-      senha_usuario,
-      telefone_usuario,
-    });
+    const usuarioExistente =
+      await this.repository.buscarPorEmail(emailNormalizado);
+    if (usuarioExistente) {
+      throw new AppError(MENSAGEM_EMAIL_DUPLICADO, 409);
+    }
+
+    return emailNormalizado;
+  }
+
+  async executarCriacaoUsuario(criarFn) {
+    let novoUsuario;
+    try {
+      novoUsuario = await criarFn();
+    } catch (err) {
+      if (err?.code === "23505") {
+        throw new AppError(MENSAGEM_EMAIL_DUPLICADO, 409);
+      }
+      throw err;
+    }
 
     await this.carteiraRepository.create({
       id_usuario: novoUsuario.id_usuario,
@@ -70,18 +83,40 @@ export class UsuarioService {
     return novoUsuario;
   }
 
-  async buscarPorEmail(email) {
-    if (!email || email.trim() === "") {
-      throw new Error("E-mail é obrigatório");
+  async create({ nome_usuario, email_usuario, senha_usuario, telefone_usuario }) {
+    if (!nome_usuario || nome_usuario.trim() === "") {
+      throw new AppError("Nome de usuário é obrigatório", 400);
     }
-    return await this.repository.buscarPorEmail(email);
+    if (!senha_usuario || senha_usuario.trim() === "") {
+      throw new AppError("Senha é obrigatória", 400);
+    }
+
+    const emailNormalizado = await this.garantirEmailDisponivel(email_usuario);
+
+    return await this.executarCriacaoUsuario(() =>
+      this.repository.create({
+        nome_usuario: nome_usuario.trim(),
+        email_usuario: emailNormalizado,
+        senha_usuario,
+        telefone_usuario,
+      }),
+    );
+  }
+
+  async buscarPorEmail(email) {
+    const emailNormalizado = normalizarEmail(email);
+    if (!emailNormalizado) {
+      throw new AppError("E-mail é obrigatório", 400);
+    }
+    return await this.repository.buscarPorEmail(emailNormalizado);
   }
 
   async buscarPorEmailComSenha(email) {
-    if (!email || email.trim() === "") {
-      throw new Error("E-mail é obrigatório");
+    const emailNormalizado = normalizarEmail(email);
+    if (!emailNormalizado) {
+      throw new AppError("E-mail é obrigatório", 400);
     }
-    return await this.repository.buscarPorEmailComSenha(email);
+    return await this.repository.buscarPorEmailComSenha(emailNormalizado);
   }
 
   async createWithGoogle({
@@ -90,27 +125,21 @@ export class UsuarioService {
     email_usuario,
     telefone_usuario = null,
   }) {
-    if (!google_id) throw new Error("Google ID é obrigatório");
+    if (!google_id) throw new AppError("Google ID é obrigatório", 400);
     if (!nome_usuario || nome_usuario.trim() === "") {
-      throw new Error("Nome de usuário é obrigatório");
-    }
-    if (!email_usuario || email_usuario.trim() === "") {
-      throw new Error("E-mail é obrigatório");
+      throw new AppError("Nome de usuário é obrigatório", 400);
     }
 
-    const novoUsuario = await this.repository.createWithGoogle({
-      google_id,
-      nome_usuario,
-      email_usuario,
-      telefone_usuario,
-    });
+    const emailNormalizado = await this.garantirEmailDisponivel(email_usuario);
 
-    await this.carteiraRepository.create({
-      id_usuario: novoUsuario.id_usuario,
-      nome_carteira: "Carteira do usuário",
-    });
-
-    return novoUsuario;
+    return await this.executarCriacaoUsuario(() =>
+      this.repository.createWithGoogle({
+        google_id,
+        nome_usuario: nome_usuario.trim(),
+        email_usuario: emailNormalizado,
+        telefone_usuario,
+      }),
+    );
   }
 
   async update(

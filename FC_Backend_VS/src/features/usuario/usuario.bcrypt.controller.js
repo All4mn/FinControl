@@ -8,6 +8,7 @@ import {
   setAuthCookie,
   verifySessionToken,
 } from "../../config/session.js";
+import { responderErro } from "../../Errors/responderErro.js";
 import { ehHashBcrypt, normalizarEmail } from "./usuario.utils.js";
 
 export class UsuarioBcryptController {
@@ -124,44 +125,38 @@ export class UsuarioBcryptController {
 
   async criar(req, res) {
     try {
-      const dados = req.body;
+      const dados = req.body ?? {};
+      const nome =
+        typeof dados.nome_usuario === "string" ? dados.nome_usuario.trim() : "";
+      const email = normalizarEmail(dados.email_usuario);
+      const senha =
+        typeof dados.senha_usuario === "string" ? dados.senha_usuario : "";
+      const telefone =
+        typeof dados.telefone_usuario === "string"
+          ? dados.telefone_usuario.trim()
+          : "";
 
-      if (
-        !dados.nome_usuario ||
-        !dados.email_usuario ||
-        !dados.senha_usuario ||
-        !dados.telefone_usuario
-      ) {
+      if (!nome || !email || !senha.trim() || !telefone) {
         return res.status(400).send({
           sucesso: false,
           mensagem: "Todos os campos são obrigatórios",
         });
       }
 
-      const emailExistente = await this.service.buscarPorEmail(
-        dados.email_usuario,
-      );
-      if (emailExistente) {
-        return res
-          .status(400)
-          .send({ sucesso: false, mensagem: "Email já cadastrado" });
-      }
-
       // Hashear a senha antes de salvar
       const salt = await bcrypt.genSalt(10);
-      const senhaHash = await bcrypt.hash(dados.senha_usuario, salt);
+      const senhaHash = await bcrypt.hash(senha, salt);
 
       const novoUsuario = await this.service.create({
-        nome_usuario: dados.nome_usuario,
-        email_usuario: dados.email_usuario,
+        nome_usuario: nome,
+        email_usuario: email,
         senha_usuario: senhaHash,
-        telefone_usuario: dados.telefone_usuario,
+        telefone_usuario: telefone,
       });
 
       return res.status(201).send({ sucesso: true, dados: novoUsuario });
     } catch (err) {
-      console.error("Erro ao criar usuário:", err.message);
-      return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
+      return responderErro(res, err, "Erro ao criar usuário:", "Erro interno");
     }
   }
 
@@ -209,23 +204,19 @@ export class UsuarioBcryptController {
 
       let usuario = await this.service.findByGoogleId(googleId);
       if (!usuario) {
-        const existente = await this.service.buscarPorEmail(email);
-        if (existente) {
-          await this.service.vincularGoogle(existente.id_usuario, googleId);
-        } else {
-          await this.service.createWithGoogle({
-            google_id: googleId,
-            nome_usuario: nome,
-            email_usuario: email,
-          });
-        }
-        usuario = await this.service.findByGoogleId(googleId);
+        // Primeiro acesso com esta conta Google: valida na regra de negócio
+        // se o e-mail normalizado já existe (ex: cadastro via formulário).
+        usuario = await this.service.createWithGoogle({
+          google_id: googleId,
+          nome_usuario: nome,
+          email_usuario: email,
+        });
       }
 
       if (!usuario) {
         return res.status(500).send({
           sucesso: false,
-          mensagem: "Não foi possível vincular a conta do Google.",
+          mensagem: "Não foi possível criar a conta com o Google.",
         });
       }
 
@@ -244,8 +235,12 @@ export class UsuarioBcryptController {
         .status(200)
         .send({ sucesso: true, dados: usuario, cadastroIncompleto });
     } catch (err) {
-      console.error("Erro ao fazer login com Google:", err.message);
-      return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
+      return responderErro(
+        res,
+        err,
+        "Erro ao fazer login com Google:",
+        "Erro interno",
+      );
     }
   }
 
@@ -351,7 +346,7 @@ export class UsuarioBcryptController {
 
   async verificarEmail(req, res) {
     try {
-      const { email } = req.query;
+      const email = normalizarEmail(req.query?.email);
       if (!email) {
         return res
           .status(400)
@@ -363,8 +358,7 @@ export class UsuarioBcryptController {
         .status(200)
         .send({ sucesso: true, existe: !!usuarioExistente });
     } catch (err) {
-      console.error("Erro ao verificar email:", err.message);
-      return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
+      return responderErro(res, err, "Erro ao verificar email:", "Erro interno");
     }
   }
 
@@ -388,20 +382,22 @@ export class UsuarioBcryptController {
           .send({ sucesso: false, mensagem: "Usuário não encontrado" });
       }
 
+      const emailNormalizado = email_usuario
+        ? normalizarEmail(email_usuario)
+        : normalizarEmail(usuarioAtual.email_usuario);
+
       // Verificar se o novo email já existe (se foi alterado)
-      if (email_usuario && email_usuario !== usuarioAtual.email_usuario) {
-        const emailExistente = await this.service.buscarPorEmail(email_usuario);
-        if (emailExistente) {
-          return res
-            .status(400)
-            .send({ sucesso: false, mensagem: "Email já está em uso" });
-        }
+      if (
+        email_usuario &&
+        emailNormalizado !== normalizarEmail(usuarioAtual.email_usuario)
+      ) {
+        await this.service.garantirEmailDisponivel(emailNormalizado);
       }
 
       // Preparar dados para atualização
       const dadosAtualizados = {
         nome_usuario: nome_usuario || usuarioAtual.nome_usuario,
-        email_usuario: email_usuario || usuarioAtual.email_usuario,
+        email_usuario: emailNormalizado,
         senha_usuario: senha
           ? await bcrypt.hash(senha, await bcrypt.genSalt(10))
           : usuarioAtual.senha_usuario,
@@ -414,8 +410,7 @@ export class UsuarioBcryptController {
       );
       return res.status(200).send({ sucesso: true, dados: usuarioAtualizado });
     } catch (err) {
-      console.error("Erro ao atualizar perfil:", err.message);
-      return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
+      return responderErro(res, err, "Erro ao atualizar perfil:", "Erro interno");
     }
   }
 
