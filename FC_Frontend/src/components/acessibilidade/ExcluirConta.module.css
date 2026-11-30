@@ -1,0 +1,101 @@
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #d1d5db;
+}
+
+.titulo {
+  margin: 0;
+  color: #111827;
+  font-size: 1.05rem;
+}
+
+.descricao {
+  margin: 0;
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.confirmacao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pergunta {
+  margin: 0;
+  color: #111827;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.erro {
+  margin: 0;
+  color: #b91c1c;
+  line-height: 1.5;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.botaoExcluir,
+.botaoCancelar,
+.botaoConfirmar {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botaoExcluir {
+  align-self: flex-start;
+  border: 1px solid #b91c1c;
+  background: #ffffff;
+  color: #991b1b;
+}
+
+.botaoExcluir:hover {
+  background: #fef2f2;
+}
+
+.botaoCancelar {
+  border: 1px solid #166534;
+  background: #ffffff;
+  color: #14532d;
+}
+
+.botaoCancelar:hover:not(:disabled) {
+  background: #f0fdf4;
+}
+
+.botaoConfirmar {
+  border: 1px solid #b91c1c;
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.botaoConfirmar:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.botaoExcluir:focus-visible,
+.botaoCancelar:focus-visible,
+.botaoConfirmar:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
+}
+
+.botaoCancelar:disabled,
+.botaoConfirmar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+

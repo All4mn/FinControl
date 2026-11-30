@@ -2,8 +2,9 @@ import { Link } from "react-router-dom";
 import Header from "../../components/componentesPadrao/header/Header";
 import Footer from "../../components/componentesPadrao/footer/Footer";
 import styles from "./Login.module.css";
-import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
+import { GoogleLogin } from "@react-oauth/google";
 import { useLogin } from "./useLogin";
+import BotaoAcessibilidade from "../../components/acessibilidade/BotaoAcessibilidade.jsx";
 
 export default function Login() {
   const {
@@ -17,8 +18,6 @@ export default function Login() {
     toggleMostrarSenha,
     handleGoogleCredentialResponse,
   } = useLogin();
-
-  const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
   return (
     <div className={styles.page}>
@@ -68,6 +67,7 @@ export default function Login() {
                   <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                 </svg>
                 <input
+                    id="email-login"
                   type="email"
                   name="email"
                   placeholder="Email"
@@ -77,6 +77,9 @@ export default function Login() {
                   autoComplete="email"
                 />
               </div>
+              <label className={styles.visuallyHidden} htmlFor="email-login">
+                Email
+              </label>
             </div>
 
             <div className={styles.campo}>
@@ -97,6 +100,7 @@ export default function Login() {
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
                 <input
+                    id="senha-login"
                   type={mostrarSenha ? "text" : "password"}
                   name="senha"
                   placeholder="Senha"
@@ -144,6 +148,9 @@ export default function Login() {
                   )}
                 </button>
               </div>
+              <label className={styles.visuallyHidden} htmlFor="senha-login">
+                Senha
+              </label>
             </div>
 
             <Link to="/esqueci-senha" className={styles.linkEsqueciSenha}>
@@ -163,37 +170,21 @@ export default function Login() {
             <span>ou</span>
           </div>
 
-          {GOOGLE_CLIENT_ID ? (
-            <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-              <GoogleLogin 
-                onSuccess={handleGoogleCredentialResponse} 
-                onError={() => setErro("Erro no login com Google. Tente novamente.")} 
-              />
-            </GoogleOAuthProvider>
-          ) : (
-            <p className={styles.erro}>Erro de configuração: ID do Google não encontrado no .env</p>
-          )}
+          <GoogleLogin
+            text="signin_with"
+            shape="rectangular"
+            width={300}
+            locale="pt-BR"
+            onSuccess={handleGoogleCredentialResponse}
+            onError={() => setErro("Erro no login com Google. Tente novamente.")}
+          />
 
           <p className={styles.linkCadastro}>
             Não tem uma conta? <Link to="/cadastro">Cadastre-se</Link>
           </p>
         </div>
-
-      <button
-        className={styles.btnAcessibilidade}
-        aria-label="Opções de acessibilidade"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-        >
-          <path d="M12 2C13.1 2 14 2.9 14 4C14 5.1 13.1 6 12 6C10.9 6 10 5.1 10 4C10 2.9 10.9 2 12 2ZM21 9H15V22H13V16H11V22H9V9H3V7H21V9Z" />
-        </svg>
-      </button>
-    </main>
+      </main>
+      <BotaoAcessibilidade />
       <Footer />
     </div>
   );

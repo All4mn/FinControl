@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { Archive, ArrowDownLeft, ArrowUpRight, Pencil, Plus, RefreshCw, Search, X } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -25,6 +25,14 @@ const buscarTransacoes = async (idsContasPermitidas) => {
   return (resposta.data.dados || []).filter(
     (transacao) => transacao.arquivado !== true && permitidas.has(Number(transacao.id_conta)),
   );
+};
+
+const buscarContas = async (idUsuario) => {
+  const resposta = await axios.get(
+    `${API_BASE_URL}/contas/search/${idUsuario}?apenas_ativas=true`,
+    { withCredentials: true, timeout: 20000 },
+  );
+  return resposta.data.dados || [];
 };
 
 const moedaParaCodigo = (nome) => {
@@ -90,7 +98,20 @@ export default function Transacoes() {
   const [form, setForm] = useState(formInicial);
   const [tipoFiltro, setTipoFiltro] = useState("todas");
   const [busca, setBusca] = useState("");
+  const [dataInicio, setDataInicio] = useState("");
+  const [dataFim, setDataFim] = useState("");
   const [erro, setErro] = useState("");
+  const [erroForm, setErroForm] = useState("");
+  const metodoSelectRef = useRef(null);
+
+  const atualizarContasETransacoes = async () => {
+    const contasAtualizadas = await buscarContas(usuario.id_usuario);
+    const transacoesAtualizadas = await buscarTransacoes(
+      contasAtualizadas.map((conta) => conta.id_conta),
+    );
+    setContas(contasAtualizadas);
+    setTransacoes(transacoesAtualizadas);
+  };
 
   // O reset de falha fica em recarregar(), não aqui: no mount os valores
   // iniciais já servem. Sem o botão de retry, falhaCarregamento ficava travado
@@ -109,14 +130,14 @@ export default function Transacoes() {
       // allSettled, não all: com all, uma falha só em categorias/métodos descartava
       // também as contas e travava o lançamento de transações.
       const [respostaContas, respostaCategorias, respostaMetodos] = await Promise.allSettled([
-        axios.get(`${API_BASE_URL}/contas/search/${dadosUsuario.id_usuario}?apenas_ativas=true`, { withCredentials: true, timeout: 20000 }),
+        buscarContas(dadosUsuario.id_usuario),
         axios.get(`${API_BASE_URL}/categorias`, { withCredentials: true, timeout: 20000 }),
         axios.get(`${API_BASE_URL}/metodos`, { withCredentials: true, timeout: 20000 }),
       ]);
 
       if (respostaContas.status === "rejected") throw respostaContas.reason;
 
-      const contasDoUsuario = respostaContas.value.data.dados || [];
+      const contasDoUsuario = respostaContas.value;
       setContas(contasDoUsuario);
       setCategorias(respostaCategorias.status === "fulfilled" ? respostaCategorias.value.data.dados || [] : []);
       setMetodos(respostaMetodos.status === "fulfilled" ? respostaMetodos.value.data.dados || [] : []);
@@ -175,17 +196,21 @@ export default function Transacoes() {
 
   const transacoesFiltradas = useMemo(() => {
     const consulta = busca.trim().toLocaleLowerCase("pt-BR");
+    const inicio = dataInicio ? new Date(`${dataInicio}T00:00:00`) : null;
+    const fim = dataFim ? new Date(`${dataFim}T23:59:59.999`) : null;
     return transacoes.filter((transacao) => {
+      const data = dataTransacaoParaDataLocal(transacao.data);
       const correspondeTipo = tipoFiltro === "todas" || transacao.entrada === (tipoFiltro === "entradas");
+      const correspondeData = (!inicio || data >= inicio) && (!fim || data <= fim);
       const correspondeBusca = !consulta || [
         transacao.descricao,
         transacao.nome_conta,
         transacao.nome_categoria,
         transacao.nome_metodo,
       ].some((valor) => String(valor || "").toLocaleLowerCase("pt-BR").includes(consulta));
-      return correspondeTipo && correspondeBusca;
+      return correspondeTipo && correspondeData && correspondeBusca;
     });
-  }, [busca, tipoFiltro, transacoes]);
+  }, [busca, dataFim, dataInicio, tipoFiltro, transacoes]);
 
   const resumo = useMemo(() => {
     const agora = new Date();
@@ -208,8 +233,27 @@ export default function Transacoes() {
     return [...totais.entries()].map(([moeda, valores]) => ({ moeda, ...valores }));
   }, [transacoes]);
 
+  const saldoTotalPorMoeda = useMemo(() => {
+    const totais = new Map();
+    contas.forEach((conta) => {
+      const moeda = conta.moeda || "Real";
+      const chave = conta.id_moeda != null
+        ? String(conta.id_moeda)
+        : moeda.toLocaleLowerCase("pt-BR");
+      const total = totais.get(chave) || { moeda, centavos: 0 };
+      total.centavos += Math.round((Number(conta.saldo_conta) || 0) * 100);
+      totais.set(chave, total);
+    });
+
+    return [...totais.values()].map(({ moeda, centavos }) => ({
+      moeda,
+      valor: centavos / 100,
+    }));
+  }, [contas]);
+
   const abrirNovo = () => {
     setErro("");
+    setErroForm("");
     setFalhaCarregamento(false);
     setTransacaoEditando(null);
     setForm({ ...formInicial(), id_conta: contas[0] ? String(contas[0].id_conta) : "" });
@@ -218,6 +262,7 @@ export default function Transacoes() {
 
   const abrirEdicao = (transacao) => {
     setErro("");
+    setErroForm("");
     setTransacaoEditando(transacao);
     setForm({
       descricao: transacao.descricao || "",
@@ -236,15 +281,23 @@ export default function Transacoes() {
     setFormAberto(false);
     setTransacaoEditando(null);
     setErro("");
+    setErroForm("");
   };
 
   const alterarCampo = (evento) => {
     const { name, value, checked, type } = evento.target;
     setForm((anterior) => ({ ...anterior, [name]: type === "checkbox" ? checked : value }));
+    if (name === "id_metodo") setErroForm("");
   };
 
   const salvarTransacao = async (evento) => {
     evento.preventDefault();
+    setErroForm("");
+    if (!form.id_metodo) {
+      setErroForm("Selecione um método de pagamento para a transação.");
+      metodoSelectRef.current?.focus();
+      return;
+    }
     setSalvando(true);
     setErro("");
     const dados = {
@@ -269,10 +322,17 @@ export default function Transacoes() {
       } else {
         await axios.post(`${API_BASE_URL}/transacoes`, dados, config);
       }
-      setTransacoes(await buscarTransacoes(contas.map((conta) => conta.id_conta)));
       fecharForm();
+      try {
+        await atualizarContasETransacoes();
+      } catch (falhaAtualizacao) {
+        setErro(mensagemDoErro(
+          falhaAtualizacao,
+          "Transação salva, mas não foi possível atualizar os saldos das contas.",
+        ));
+      }
     } catch (falha) {
-      setErro(
+      setErroForm(
         mensagemDoErro(falha, "Não foi possível salvar a transação. Verifique sua conexão e tente novamente."),
       );
     } finally {
@@ -284,9 +344,18 @@ export default function Transacoes() {
     if (!window.confirm(`Arquivar a transação "${transacao.descricao}"?`)) return;
     try {
       await axios.put(`${API_BASE_URL}/transacoes/${transacao.id_transacao}/archive`, {}, { withCredentials: true, timeout: 20000 });
-      setTransacoes(await buscarTransacoes(contas.map((conta) => conta.id_conta)));
     } catch (falha) {
       setErro(mensagemDoErro(falha, "Não foi possível arquivar a transação."));
+      return;
+    }
+
+    try {
+      await atualizarContasETransacoes();
+    } catch (falhaAtualizacao) {
+      setErro(mensagemDoErro(
+        falhaAtualizacao,
+        "Transação arquivada, mas não foi possível atualizar os saldos das contas.",
+      ));
     }
   };
 
@@ -309,6 +378,18 @@ export default function Transacoes() {
             <p className={styles.sobretitulo}>FINANÇAS / MOVIMENTAÇÕES</p>
             <h1>Transações</h1>
             <p className={styles.subtitulo}>Acompanhe o que entra e sai das suas contas.</p>
+            {saldoTotalPorMoeda.length > 0 && (
+              <div className={styles.saldoTotal} aria-label="Saldo total por moeda">
+                <span className={styles.saldoTotalRotulo}>Saldo total</span>
+                <div className={styles.saldoTotalValores}>
+                  {saldoTotalPorMoeda.map((saldo, index) => (
+                    <strong className={styles.saldoTotalValor} key={`${saldo.moeda}-${index}`}>
+                      {formatarMoeda(saldo.valor, saldo.moeda)}
+                    </strong>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <button className={styles.botaoPrimario} onClick={abrirNovo} disabled={!contas.length}>
             <Plus size={18} aria-hidden="true" /> Nova transação
@@ -316,6 +397,21 @@ export default function Transacoes() {
         </div>
 
         {erro && <p className={styles.erro} role="alert">{erro}</p>}
+
+        {contas.length > 0 && (
+          <section className={styles.saldosSection} aria-label="Saldos das contas">
+            <div className={styles.saldosGrid}>
+              {contas.map((conta) => (
+                <article className={styles.saldoConta} key={conta.id_conta}>
+                  <span className={styles.saldoContaNome}>{conta.nome_conta}</span>
+                  <strong className={styles.saldoContaValor}>
+                    {formatarMoeda(conta.saldo_conta, conta.moeda)}
+                  </strong>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className={styles.listaSection}>
           <div className={styles.listaTopo}>
@@ -330,6 +426,21 @@ export default function Transacoes() {
                 <Search size={17} aria-hidden="true" />
                 <input value={busca} onChange={(evento) => setBusca(evento.target.value)} placeholder="Buscar movimentação" aria-label="Buscar movimentação" />
               </label>
+              <div className={styles.periodo} role="group" aria-label="Filtrar por período">
+                <label className={styles.campoData}>
+                  <span>De</span>
+                  <input type="date" value={dataInicio} max={dataFim || undefined} onChange={(evento) => setDataInicio(evento.target.value)} aria-label="Data inicial" />
+                </label>
+                <label className={styles.campoData}>
+                  <span>Até</span>
+                  <input type="date" value={dataFim} min={dataInicio || undefined} onChange={(evento) => setDataFim(evento.target.value)} aria-label="Data final" />
+                </label>
+                {(dataInicio || dataFim) && (
+                  <button type="button" className={styles.limparDatas} onClick={() => { setDataInicio(""); setDataFim(""); }}>
+                    Limpar
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -390,6 +501,9 @@ export default function Transacoes() {
               <button className={styles.botaoFechar} type="button" onClick={fecharForm} aria-label="Fechar formulário"><X size={19} /></button>
             </div>
             <form className={styles.formulario} onSubmit={salvarTransacao}>
+              {erroForm && (
+                <p id="erro-metodo" className={`${styles.erro} ${styles.erroForm}`} role="alert">{erroForm}</p>
+              )}
               <fieldset className={styles.tipoControle}>
                 <legend>Tipo</legend>
                 <label className={form.entrada ? styles.tipoAtivoEntrada : ""}>
@@ -422,16 +536,23 @@ export default function Transacoes() {
                 <input name="data" type="date" value={form.data} onChange={alterarCampo} required />
               </label>
               <label className={styles.campo}>
-                <span>Categoria</span>
+                <span>Categoria (opcional)</span>
                 <select name="id_categoria" value={form.id_categoria} onChange={alterarCampo}>
                   <option value="">Sem categoria</option>
                   {categorias.map((categoria) => <option key={categoria.id_categoria} value={categoria.id_categoria}>{categoria.nome_categoria}</option>)}
                 </select>
               </label>
               <label className={styles.campo}>
-                <span>Método</span>
-                <select name="id_metodo" value={form.id_metodo} onChange={alterarCampo}>
-                  <option value="">Sem método</option>
+                <span>Método (obrigatório)</span>
+                <select
+                  ref={metodoSelectRef}
+                  name="id_metodo"
+                  value={form.id_metodo}
+                  onChange={alterarCampo}
+                  aria-invalid={Boolean(erroForm)}
+                  aria-describedby={erroForm ? "erro-metodo" : undefined}
+                >
+                  <option value="">Selecione um método</option>
                   {metodosUnicos(metodos, form.id_metodo).map((metodo) => <option key={metodo.id_metodo} value={metodo.id_metodo}>{metodo.nome_metodo}</option>)}
                 </select>
               </label>

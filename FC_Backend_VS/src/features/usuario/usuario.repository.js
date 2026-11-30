@@ -3,9 +3,10 @@
 // Acesso ao banco de dados para a tabela de usuario (via Drizzle ORM)
 // =============================================================================
 
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, isNull, sql } from "drizzle-orm";
 import { db } from "../../config/drizzle.js";
 import { usuario } from "../../db/schema.js";
+import { normalizarEmail, normalizarTelefone } from "./usuario.utils.js";
 
 // Converte chaves camelCase (retorno do Drizzle) para snake_case,
 // mantendo o mesmo formato que o restante da aplicação espera.
@@ -39,7 +40,7 @@ export class UsuarioRepository {
    */
   async findAll() {
     const rows = await db
-      .select()
+      .select(camposPublicos)
       .from(usuario)
       .orderBy(desc(usuario.idUsuario));
     return mapRows(rows);
@@ -51,7 +52,7 @@ export class UsuarioRepository {
       .from(usuario)
       .where(
         and(
-          eq(usuario.emailUsuario, email_usuario),
+          sql`lower(trim(${usuario.emailUsuario})) = ${normalizarEmail(email_usuario)}`,
           eq(usuario.senhaUsuario, senha_usuario),
           eq(usuario.idStatusUsuario, 1),
         ),
@@ -65,10 +66,12 @@ export class UsuarioRepository {
    */
   async findById(id) {
     const rows = await db
-      .select()
+      .select({
+        ...camposPublicos,
+        usa_google: sql`${usuario.googleIdUsuario} IS NOT NULL`,
+      })
       .from(usuario)
       .where(eq(usuario.idUsuario, id));
-
     return rows[0] ? mapRow(rows[0]) : null;
   }
 
@@ -80,6 +83,7 @@ export class UsuarioRepository {
       .select({
         ...camposPublicos,
         google_id_usuario: usuario.googleIdUsuario,
+        id_status_usuario: usuario.idStatusUsuario,
       })
       .from(usuario)
       .where(eq(usuario.googleIdUsuario, googleId));
@@ -91,14 +95,15 @@ export class UsuarioRepository {
    * Cria um novo usuário.
    */
   async create({ nome_usuario, email_usuario, senha_usuario, telefone_usuario }) {
+    const telefoneNormalizado = normalizarTelefone(telefone_usuario);
     const rows = await db
       .insert(usuario)
       .values(
         semUndefined({
           nomeUsuario: nome_usuario,
-          emailUsuario: email_usuario,
+          emailUsuario: normalizarEmail(email_usuario),
           senhaUsuario: senha_usuario,
-          telefoneUsuario: telefone_usuario,
+          telefoneUsuario: telefoneNormalizado || null,
           idStatusUsuario: 1,
         }),
       )
@@ -108,15 +113,45 @@ export class UsuarioRepository {
   }
 
   async buscarPorEmail(email) {
+    const emailNormalizado = normalizarEmail(email);
+    const rows = await db
+      .select(camposPublicos)
+      .from(usuario)
+      .where(sql`lower(trim(${usuario.emailUsuario})) = ${emailNormalizado}`);
+
+    return rows[0] ?? null;
+  }
+
+  async buscarPorTelefone(telefone) {
+    const telefoneNormalizado = normalizarTelefone(telefone);
+    if (!telefoneNormalizado) {
+      return null;
+    }
+
+    const rows = await db
+      .select(camposPublicos)
+      .from(usuario)
+      .where(
+        sql`regexp_replace(${usuario.telefoneUsuario}, '[^0-9]', '', 'g') = ${telefoneNormalizado}`,
+      );
+
+    return rows[0] ?? null;
+  }
+
+  async buscarPorEmailComSenha(email) {
     const rows = await db
       .select({
         id_usuario: usuario.idUsuario,
         nome_usuario: usuario.nomeUsuario,
         email_usuario: usuario.emailUsuario,
         senha_usuario: usuario.senhaUsuario,
+        telefone_usuario: usuario.telefoneUsuario,
+        google_id_usuario: usuario.googleIdUsuario,
+        id_status_usuario: usuario.idStatusUsuario,
+        is_admin: usuario.isAdmin,
       })
       .from(usuario)
-      .where(eq(usuario.emailUsuario, email));
+      .where(sql`lower(trim(${usuario.emailUsuario})) = ${normalizarEmail(email)}`);
 
     return rows[0] ?? null;
   }
@@ -130,13 +165,14 @@ export class UsuarioRepository {
     email_usuario,
     telefone_usuario = null,
   }) {
+    const telefoneNormalizado = normalizarTelefone(telefone_usuario);
     const rows = await db
       .insert(usuario)
       .values(
         semUndefined({
           nomeUsuario: nome_usuario,
-          emailUsuario: email_usuario,
-          telefoneUsuario: telefone_usuario,
+          emailUsuario: normalizarEmail(email_usuario),
+          telefoneUsuario: telefoneNormalizado || null,
           googleIdUsuario: google_id,
           idStatusUsuario: 1,
         }),
@@ -144,6 +180,23 @@ export class UsuarioRepository {
       .returning({
         ...camposPublicos,
         google_id_usuario: usuario.googleIdUsuario,
+        id_status_usuario: usuario.idStatusUsuario,
+      });
+
+    return rows[0] ?? null;
+  }
+
+  async vincularGoogle(id_usuario, google_id) {
+    const rows = await db
+      .update(usuario)
+      .set({ googleIdUsuario: google_id })
+      .where(
+        and(eq(usuario.idUsuario, id_usuario), isNull(usuario.googleIdUsuario)),
+      )
+      .returning({
+        ...camposPublicos,
+        google_id_usuario: usuario.googleIdUsuario,
+        id_status_usuario: usuario.idStatusUsuario,
       });
 
     return rows[0] ?? null;
@@ -161,9 +214,15 @@ export class UsuarioRepository {
       .set(
         semUndefined({
           nomeUsuario: nome_usuario,
-          emailUsuario: email_usuario,
+          emailUsuario:
+            email_usuario !== undefined
+              ? normalizarEmail(email_usuario)
+              : undefined,
           senhaUsuario: senha_usuario,
-          telefoneUsuario: telefone_usuario,
+          telefoneUsuario:
+            telefone_usuario !== undefined
+              ? normalizarTelefone(telefone_usuario) || null
+              : undefined,
         }),
       )
       .where(eq(usuario.idUsuario, id))

@@ -391,7 +391,7 @@ export default function Header({ usuario, logado = false }) {
                   <polyline points="16 6 12 2 8 6" />
                   <line x1="12" x2="12" y1="2" y2="15" />
                 </svg>
-                <span>Compartilhar conta</span>
+                <span>Gerenciar Contas</span>
               </Link>
 
               <div className={styles.perfilContainer}>
