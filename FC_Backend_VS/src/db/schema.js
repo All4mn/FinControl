@@ -145,6 +145,22 @@ export const usuario = pgTable("usuario", {
 	unique("usuario_email_usuario_key").on(table.emailUsuario),
 ]);
 
+export const recuperacaoSenha = pgTable("recuperacao_senha", {
+	idRecuperacao: serial("id_recuperacao").primaryKey().notNull(),
+	idUsuario: integer("id_usuario").notNull(),
+	codigo: varchar("codigo", { length: 6 }).notNull(),
+	expiraEm: timestamp("expira_em", { mode: 'date' }).notNull(),
+	usado: boolean("usado").default(false).notNull(),
+	tentativas: integer("tentativas").default(0).notNull(),
+	criadoEm: timestamp("criado_em", { mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.idUsuario],
+		foreignColumns: [usuario.idUsuario],
+		name: "fk_recuperacao_senha_usuario"
+	}).onDelete("cascade"),
+]);
+
 export const transacaoRelations = relations(transacao, ({one}) => ({
 	carteira: one(carteira, {
 		fields: [transacao.idCarteira],

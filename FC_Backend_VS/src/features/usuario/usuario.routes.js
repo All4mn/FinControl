@@ -1,11 +1,22 @@
 import { UsuarioBcryptController } from "./usuario.bcrypt.controller.js";
 import { UsuarioRepository } from "./usuario.repository.js";
 import { UsuarioService } from "./usuario.service.js";
+import { RecuperacaoSenhaController } from "./recuperacaoSenha.controller.js";
+import { RecuperacaoSenhaRepository } from "./recuperacaoSenha.repository.js";
+import { RecuperacaoSenhaService } from "./recuperacaoSenha.service.js";
 import { requireAuth } from "../../middlewares/auth.js";
 
 const usuarioRepository = new UsuarioRepository();
 const usuarioService = new UsuarioService(usuarioRepository);
 const usuarioController = new UsuarioBcryptController(usuarioService);
+
+const recuperacaoSenhaRepository = new RecuperacaoSenhaRepository();
+const recuperacaoSenhaService = new RecuperacaoSenhaService(
+  recuperacaoSenhaRepository,
+);
+const recuperacaoSenhaController = new RecuperacaoSenhaController(
+  recuperacaoSenhaService,
+);
 
 export async function usuarioRoutes(app) {
   app.post("/login", usuarioController.login);
@@ -13,6 +24,16 @@ export async function usuarioRoutes(app) {
   app.post("/login-google", usuarioController.loginGoogle);
   app.get("/verificar-email", usuarioController.verificarEmail);
   app.post("/logout", usuarioController.logout);
+
+  // Recuperação de senha via WhatsApp (rotas públicas).
+  app.post(
+    "/recuperar-senha/solicitar",
+    recuperacaoSenhaController.solicitar,
+  );
+  app.post(
+    "/recuperar-senha/redefinir",
+    recuperacaoSenhaController.redefinir,
+  );
 
   app.get("/me", { preHandler: [requireAuth] }, usuarioController.me);
   app.get("/", { preHandler: [requireAuth] }, usuarioController.listar);
