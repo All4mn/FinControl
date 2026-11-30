@@ -71,8 +71,12 @@ quitado
 - true para comprovantes de pagamento ou transferência já efetivados (o caso mais comum).
 - false apenas se o documento indicar pagamento agendado, pendente ou ainda não efetivado.
 
+idMetodo
+- SEMPRE será 2 por padrão
+
 REGRAS GERAIS
 - Responda SOMENTE com o JSON. Sem texto antes ou depois, sem markdown e sem blocos de código.
+- Valores boleanos voce SEMPRE deverá voltar com true ou false sem aspas;
 - Não invente dados. Se um campo obrigatório (valor) não puder ser lido, devolva:
   {"erro": "motivo curto"}
 - Se o documento não for um comprovante financeiro, devolva:
@@ -80,7 +84,7 @@ REGRAS GERAIS
 
 EXEMPLO DE SAÍDA
 
-{"valor": 150.00, "descricao": "Pix para Maria Souza", "data": "2026-11-26 14:35:00", "entrada": false, "quitado": true}`,
+{"valor": 150.00, "descricao": "Pix para Maria Souza", "data": "2026-11-26 14:35:00", "entrada": false, "quitado": true, "idMetodo": 2}`,
                 // content:'me trate igual um rei'
             },
             {

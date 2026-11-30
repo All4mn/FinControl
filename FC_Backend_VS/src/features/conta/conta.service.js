@@ -135,5 +135,10 @@ export class ContaService {
     }
     return response
   }
+
+  async findContaByLid(lid){
+  const response = await this.repository.findContaByLid(lid);
+  return response;
+  }
 }
 

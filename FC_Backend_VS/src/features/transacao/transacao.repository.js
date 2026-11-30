@@ -3,7 +3,7 @@
 // Acesso ao banco de dados para a tabela de transacao (via Drizzle ORM)
 // =============================================================================
 
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 import { db } from "../../config/drizzle.js";
 import { transacao } from "../../db/schema.js";
 
@@ -43,7 +43,7 @@ export class TransacaoRepository {
 
   async findAll(id_usuario) {
     const response = await database.query(
-            `SELECT t.*,
+      `SELECT t.*,
               c.nome_conta,
               moeda.nome_moeda AS nome_moeda,
               cat.nome_categoria AS nome_categoria,
@@ -92,7 +92,13 @@ export class TransacaoRepository {
       if (!transacao) return null;
       if (transacao.arquivado) return transacao;
 
-      await this.atualizarSaldo(client, transacao.id_conta, transacao.valor, !transacao.entrada, transacao.quitado);
+      await this.atualizarSaldo(
+        client,
+        transacao.id_conta,
+        transacao.valor,
+        !transacao.entrada,
+        transacao.quitado,
+      );
       const response = await client.query(
         `UPDATE transacao SET arquivado = true
          WHERE id_transacao = $1 RETURNING *`,
@@ -120,7 +126,13 @@ export class TransacaoRepository {
          WHERE id_transacao = $1 RETURNING *`,
         [id],
       );
-      await this.atualizarSaldo(client, transacao.id_conta, transacao.valor, transacao.entrada, transacao.quitado);
+      await this.atualizarSaldo(
+        client,
+        transacao.id_conta,
+        transacao.valor,
+        transacao.entrada,
+        transacao.quitado,
+      );
       return response.rows[0];
     });
   }
@@ -135,18 +147,21 @@ export class TransacaoRepository {
     return response.rows[0] || null;
   }
 
-  async create({
-    id_conta,
-    id_categoria,
-    id_metodo,
-    id_carteira,
-    valor,
-    descricao,
-    quitado,
-    arquivado,
-    data,
-    entrada,
-  }, id_usuario) {
+  async create(
+    {
+      id_conta,
+      id_categoria,
+      id_metodo,
+      id_carteira,
+      valor,
+      descricao,
+      quitado,
+      arquivado,
+      data,
+      entrada,
+    },
+    id_usuario,
+  ) {
     return this.withTransaction(async (client) => {
       const conta = await client.query(
         "SELECT id_conta FROM conta WHERE id_conta = $1 AND id_usuario = $2 FOR UPDATE",
@@ -166,9 +181,26 @@ export class TransacaoRepository {
           (id_conta, id_categoria, id_metodo, id_carteira, valor, descricao, quitado, arquivado, data, entrada)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          RETURNING *`,
-        [id_conta, id_categoria, id_metodo, id_carteira, valor, descricao, quitado, arquivado, data, entrada],
+        [
+          id_conta,
+          id_categoria,
+          id_metodo,
+          id_carteira,
+          valor,
+          descricao,
+          quitado,
+          arquivado,
+          data,
+          entrada,
+        ],
       );
-      await this.atualizarSaldo(client, id_conta, valor, entrada, quitado && !arquivado);
+      await this.atualizarSaldo(
+        client,
+        id_conta,
+        valor,
+        entrada,
+        quitado && !arquivado,
+      );
       return response.rows[0];
     });
   }
@@ -206,7 +238,11 @@ export class TransacaoRepository {
          ORDER BY id_conta FOR UPDATE`,
         [[...new Set([anterior.id_conta, Number(id_conta)])], id_usuario],
       );
-      if (contas.rows.length !== new Set([anterior.id_conta, Number(id_conta)]).size) return null;
+      if (
+        contas.rows.length !==
+        new Set([anterior.id_conta, Number(id_conta)]).size
+      )
+        return null;
       if (id_carteira) {
         const carteira = await client.query(
           "SELECT id_carteira FROM carteira WHERE id_carteira = $1 AND id_usuario = $2",
@@ -227,9 +263,27 @@ export class TransacaoRepository {
          SET id_conta = $1, id_categoria = $2, id_metodo = $3, id_carteira = $4,
              valor = $5, descricao = $6, quitado = $7, arquivado = $8, data = $9, entrada = $10
          WHERE id_transacao = $11 RETURNING *`,
-        [id_conta, id_categoria, id_metodo, id_carteira, valor, descricao, quitado, arquivado, data, entrada, id],
+        [
+          id_conta,
+          id_categoria,
+          id_metodo,
+          id_carteira,
+          valor,
+          descricao,
+          quitado,
+          arquivado,
+          data,
+          entrada,
+          id,
+        ],
       );
-      await this.atualizarSaldo(client, id_conta, valor, entrada, quitado && !arquivado);
+      await this.atualizarSaldo(
+        client,
+        id_conta,
+        valor,
+        entrada,
+        quitado && !arquivado,
+      );
       return response.rows[0] || null;
     });
   }
@@ -255,5 +309,29 @@ export class TransacaoRepository {
       await client.query("DELETE FROM transacao WHERE id_transacao = $1", [id]);
       return true;
     });
+  }
+  async postFinança(req, tx = null) {
+    const executor = tx || db;
+    console.log(req);
+    const { idConta, idCarteira, idCategoria, idMetodo, valor, descricao, data, entrada, quitado } = req;
+    const rows = await executor
+      .insert(transacao)
+      .values({
+        idConta,
+        idCarteira,
+        idCategoria,
+        idMetodo,
+        valor,
+        descricao,
+        // Cast feito no banco: se o Drizzle convertesse a string para Date, o
+        // horário seria deslocado pelo fuso (meia-noite local virava 03:00 UTC).
+        data: data ? sql`${data}::timestamp` : undefined,
+        entrada,
+        quitado,
+        idMetodo,
+        arquivado: sql`FALSE`,
+      })
+      .returning();
+    return mapRow(rows[0]);
   }
 }

@@ -131,4 +131,8 @@ export class TransacaoService {
     validarId(id);
     return await this.repository.delete(id, id_usuario);
   }
+  async postFinança(req){
+  const response = await this.repository.postFinança(req);
+  return response;
+  }
 }
