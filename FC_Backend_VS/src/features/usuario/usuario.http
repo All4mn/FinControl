@@ -78,3 +78,14 @@ Content-Type: application/json
   "codigo": "123456",
   "novaSenha": "novaSenha123"
 }
+
+###
+GET {{url}}/usuarios/lid/4e1691
+###
+PUT {{url}}/usuarios/lid/token/12
+
+###
+GET {{url}}/usuarios/lid/id/75
+
+###
+PUT {{url}}/usuarios/update/abc123/abc123

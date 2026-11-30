@@ -255,4 +255,47 @@ export class UsuarioRepository {
 
     return rows.length > 0;
   }
+
+  async getLid(lid,hash){
+    const rows =  await db
+    .select()
+    .from(usuario)
+    .where(eq(usuario.lid,lid))
+    
+    return rows[0] ? rows[0] : null
+  }
+
+  async insertLid(lid,hash){
+    const rows = await db
+    .update(usuario)
+    .set({lid:lid})
+    .where(eq(usuario.lid, hash))
+    .returning()
+
+    return rows
+  }
+
+  async insertUserToken(id,Token){
+    const rows = await db
+    .update(usuario)
+    .set({lid:Token})
+    .where(eq(usuario.idUsuario, id))
+    .returning()
+    return rows
+  }
+
+  async getLidById(id){
+    const rows = await db.select({lid: usuario.lid,}).from(usuario).where(eq(usuario.idUsuario, id))
+    return rows[0].lid
+  }
+
+  async updateHashToLid(lid,hash){
+    const rows = await db
+    .update(usuario)
+    .set({lid:lid})
+    .where(eq(usuario.lid,hash))
+    .returning()
+  return rows
+  }
+  
 }

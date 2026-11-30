@@ -62,3 +62,18 @@ Content-Type: application/json
 {
   "telefone_usuario": "11999999999"
 }
+
+###
+POST {{url}}/transacoes/lid
+Content-Type: application/json
+
+{
+  "valor": 20,
+  "descricao": "Fatura Nubank",
+  "data": "2026-11-01T00:00:00",
+  "entrada": false,
+  "quitado": true,
+  "idCarteira": 34,
+  "idConta": 94,
+  "idMetodo": 2
+}

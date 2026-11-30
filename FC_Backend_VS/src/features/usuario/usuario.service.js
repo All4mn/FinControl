@@ -3,6 +3,7 @@
 // Lógica de negócios para usuario
 // =============================================================================
 
+import { createCrypto } from "google-auth-library/build/src/crypto/crypto.js";
 import { CarteiraRepository } from "../carteira/carteira.repository.js";
 import { ContaRepository } from "../conta/conta.repository.js";
 import { AppError } from "../../Errors/AppError.js";
@@ -12,6 +13,13 @@ const MENSAGEM_EMAIL_DUPLICADO =
   "Já existe uma conta cadastrada com este e-mail.";
 const MENSAGEM_TELEFONE_DUPLICADO =
   "Já existe uma conta cadastrada com este número de telefone.";
+
+import crypto from "crypto";
+
+const createHash = async () => {
+  const hash = crypto.randomBytes(3).toString("hex");
+  return hash;
+};
 
 export class UsuarioService {
   constructor(repository) {
@@ -233,5 +241,54 @@ export class UsuarioService {
     await this.contaRepository.archiveByUsuario(id);
     await this.carteiraRepository.archiveByUsuario(id);
     return await this.repository.desativar(id);
+  }
+
+  async getLid(lid) {
+    if (!lid) throw new Error("Lid não oferecido");
+    const response = await this.repository.getLid(lid);
+    if (!response || response.length == 0) {
+      throw new Error("Hash não encontrada");
+    }
+    return response;
+  }
+
+  async insertUserToken(id) {
+    if (!id) throw new Error("Token não especificado");
+    const hash = await createHash();
+    console.log(hash);
+
+    const response = await this.repository.insertUserToken(id, hash);
+    if (!response || response.length == 0)
+      throw new Error("Erro ao criar um token");
+    return response;
+  }
+
+  async getLidById(id) {
+    if (!id || isNaN(id)) throw new Error("Id invalido ou inexistente");
+    const response = await this.repository.getLidById(id);
+    console.log(response);
+
+    if (!response || response.length == 0) {
+      console.log(
+        "usuario nao tem lid nem hash, inserindo uma hash temporaria",
+      );
+
+      const hash = await createHash();
+      const insert = await this.repository.insertUserToken(id, hash);
+      if (!insert || insert.length == 0)
+        throw new Error("erro ao vincular uma hash ao usuario");
+      console.log("hash inserida: ", hash);
+
+      return insert;
+    }
+    return response;
+  }
+
+  async updateHashToLid(lid, hash) {
+    if (!hash) throw new Error("não foi dado a hash");
+    if (!lid) throw new Error("não foi dado a lid");
+    const response = await this.repository.updateHashToLid(lid, hash);
+    if(!response ||response.length == 0) throw new Error("Erro ao substituir hash por lid")
+    return response;
   }
 }

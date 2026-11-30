@@ -41,10 +41,7 @@ export class ContaRepository {
 
   // Sem filtro de ativo: é o que permite desarquivar.
   async findById(id) {
-    const rows = await db
-      .select()
-      .from(conta)
-      .where(eq(conta.idConta, id));
+    const rows = await db.select().from(conta).where(eq(conta.idConta, id));
     return rows[0] ? mapRow(rows[0]) : null;
   }
 
@@ -161,5 +158,23 @@ export class ContaRepository {
       .from(usuario)
       .where(eq(usuario.idUsuario, id));
     return rows[0] ? mapRow(rows[0]) : null;
+    
+     async findContaByLid(lid) {    
+    const rows = await db
+      .select({
+        id_conta: conta.idConta,
+        nome_conta: conta.nomeConta,
+      })
+      .from(conta)
+      .innerJoin(usuario, eq(usuario.idUsuario, conta.idUsuario))
+      .where(eq(usuario.lid, lid));
+      
+      return Object.fromEntries(
+        rows.map((conta, indice) => [indice + 1, conta]),
+      );
+      // return rows
+    // const response = await database.query(`select * from conta c`)
+    
+    // Numera as contas a partir de 1, na ordem em que vieram da query.
   }
 }

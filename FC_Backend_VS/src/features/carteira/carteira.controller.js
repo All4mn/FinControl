@@ -20,7 +20,9 @@ export class CarteiraController {
       return res.status(200).send({ sucesso: true, dados: carteira });
     } catch (err) {
       if (err instanceof AppError) {
-        return res.status(err.statusCode).send({ sucesso: false, mensagem: err.message });
+        return res
+          .status(err.statusCode)
+          .send({ sucesso: false, mensagem: err.message });
       }
       console.error("Erro ao listar carteiras:", err);
       return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
@@ -37,7 +39,9 @@ export class CarteiraController {
       return res.status(200).send({ sucesso: true, dados: carteira });
     } catch (err) {
       if (err instanceof AppError) {
-        return res.status(err.statusCode).send({ sucesso: false, mensagem: err.message });
+        return res
+          .status(err.statusCode)
+          .send({ sucesso: false, mensagem: err.message });
       }
       console.error("Erro ao listar carteiras por usuário:", err);
       return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
@@ -50,7 +54,9 @@ export class CarteiraController {
       return res.status(200).send({ sucesso: true, dados: carteiras });
     } catch (err) {
       if (err instanceof AppError) {
-        return res.status(err.statusCode).send({ sucesso: false, mensagem: err.message });
+        return res
+          .status(err.statusCode)
+          .send({ sucesso: false, mensagem: err.message });
       }
       console.error("Erro ao listar todas as carteiras:", err);
       return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
@@ -60,14 +66,15 @@ export class CarteiraController {
   async atualizarAdmin(req, res) {
     try {
       const { id } = req.params;
-      const carteira = await this.service.updateAdmin(
-        id,
-        { nome_carteira: req.body.nome_carteira },
-      );
+      const carteira = await this.service.updateAdmin(id, {
+        nome_carteira: req.body.nome_carteira,
+      });
       return res.status(200).send({ sucesso: true, dados: carteira });
     } catch (err) {
       if (err instanceof AppError) {
-        return res.status(err.statusCode).send({ sucesso: false, mensagem: err.message });
+        return res
+          .status(err.statusCode)
+          .send({ sucesso: false, mensagem: err.message });
       }
       console.error("Erro ao atualizar carteira como admin:", err);
       return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
@@ -81,7 +88,9 @@ export class CarteiraController {
       return res.status(200).send({ sucesso: true, dados: carteira });
     } catch (err) {
       if (err instanceof AppError) {
-        return res.status(err.statusCode).send({ sucesso: false, mensagem: err.message });
+        return res
+          .status(err.statusCode)
+          .send({ sucesso: false, mensagem: err.message });
       }
       console.error("Erro ao buscar carteira:", err);
       return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
@@ -97,7 +106,9 @@ export class CarteiraController {
       return res.status(201).send({ sucesso: true, dados: novaCarteira });
     } catch (err) {
       if (err instanceof AppError) {
-        return res.status(err.statusCode).send({ sucesso: false, mensagem: err.message });
+        return res
+          .status(err.statusCode)
+          .send({ sucesso: false, mensagem: err.message });
       }
       console.error("Erro ao criar carteira:", err);
       return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
@@ -115,7 +126,9 @@ export class CarteiraController {
       return res.status(200).send({ sucesso: true, dados: carteira });
     } catch (err) {
       if (err instanceof AppError) {
-        return res.status(err.statusCode).send({ sucesso: false, mensagem: err.message });
+        return res
+          .status(err.statusCode)
+          .send({ sucesso: false, mensagem: err.message });
       }
       console.error("Erro ao atualizar carteira:", err);
       return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
@@ -126,13 +139,38 @@ export class CarteiraController {
     try {
       const { id } = req.params;
       await this.service.delete(id, req.usuario.id_usuario);
-      return res.status(200).send({ sucesso: true, mensagem: "Carteira removida" });
+      return res
+        .status(200)
+        .send({ sucesso: true, mensagem: "Carteira removida" });
     } catch (err) {
       if (err instanceof AppError) {
-        return res.status(err.statusCode).send({ sucesso: false, mensagem: err.message });
+        return res
+          .status(err.statusCode)
+          .send({ sucesso: false, mensagem: err.message });
       }
       console.error("Erro ao deletar carteira:", err);
       return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
     }
+  }
+
+  async findUserCarteiraByLid(req, res) {
+    try {
+
+      
+      const { lid } = req.params;
+      
+      if(!lid) throw new AppError("Lid não fornecido")
+      
+        const response = await this.service.findUserCarteiraByLid(lid);
+      
+      if(!response || response.length ==0) throw new AppError("Não encontrado")
+        res.send(response)
+      } catch (error) {
+      console.error(error);
+      return res.status(error.statusCode || 500).send({
+        sucesso: false,
+        mensagem: error.message || "Erro interno",
+      });
+  }
   }
 }

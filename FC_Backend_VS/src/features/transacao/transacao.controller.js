@@ -133,4 +133,25 @@ export class TransacaoController {
       return responderErro(res, err, "Erro ao excluir transação:");
     }
   }
+  async postFinança(req, res){
+
+    try {
+      const erros = []
+      const { valor, descricao, data, entrada, quitado, idCarteira, idConta, idMetodo } = req.body
+      if(!valor) erros.push("valor invalido")
+      if(!descricao) erros.push("descricao invalido")
+      if(!data) erros.push("data invalido")
+      if(typeof entrada !== "boolean") erros.push("esntrada invalido")
+      if(typeof quitado !== "boolean") erros.push("quitado invalido")
+      if(!idCarteira) erros.push("idCarteira invalido")
+      if(!idConta) erros.push("idConta invalido")
+      if(!idMetodo) erros.push("idMetodo invalido")
+        if(erros.length > 0) return res.status(401).send({sucesso:false,erros:erros})
+        const response =  await this.service.postFinança({valor, descricao, data, entrada, quitado, idCarteira, idConta, idMetodo});
+      if(!response || response.length) throw new Error("response deu erro")
+      return res.status(200).send({sucesso:true,dados: response});
+    } catch (error) {
+      return responderErro(res, error, "response falhou")
+    }
+  }
 }

@@ -368,4 +368,28 @@ export class TransacaoRepository {
       return true;
     });
   }
+  async postFinança(req, tx = null) {
+    const executor = tx || db;
+    console.log(req);
+    const { idConta, idCarteira, idCategoria, idMetodo, valor, descricao, data, entrada, quitado } = req;
+    const rows = await executor
+      .insert(transacao)
+      .values({
+        idConta,
+        idCarteira,
+        idCategoria,
+        idMetodo,
+        valor,
+        descricao,
+        // Cast feito no banco: se o Drizzle convertesse a string para Date, o
+        // horário seria deslocado pelo fuso (meia-noite local virava 03:00 UTC).
+        data: data ? sql`${data}::timestamp` : undefined,
+        entrada,
+        quitado,
+        idMetodo,
+        arquivado: sql`FALSE`,
+      })
+      .returning();
+    return mapRow(rows[0]);
+  }
 }
