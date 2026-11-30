@@ -167,7 +167,10 @@ export class CarteiraController {
         res.send(response)
       } catch (error) {
       console.error(error);
-      
+      return res.status(error.statusCode || 500).send({
+        sucesso: false,
+        mensagem: error.message || "Erro interno",
+      });
   }
   }
 }

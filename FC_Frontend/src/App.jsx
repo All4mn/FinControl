@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/landingpage/LandingPage.jsx";
 import Login from "./pages/login/Login.jsx";
+import RecuperarSenha from "./pages/recuperarSenha/RecuperarSenha.jsx";
 import Cadastro from "./pages/cadastro/Cadastro.jsx";
 import CompletarCadastro from "./pages/completarCadastro/CompletarCadastro.jsx";
 import Dashboard from "./pages/dashboard/Dashboard.jsx";
@@ -33,6 +34,8 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
 
         <Route path="/login" element={<Login />} />
+
+        <Route path="/esqueci-senha" element={<RecuperarSenha />} />
 
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/configuracoes" element={<Configuracoes />} />

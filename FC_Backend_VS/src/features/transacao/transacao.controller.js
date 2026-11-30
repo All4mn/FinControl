@@ -146,7 +146,7 @@ export class TransacaoController {
       if(!idCarteira) erros.push("idCarteira invalido")
       if(!idConta) erros.push("idConta invalido")
       if(!idMetodo) erros.push("idMetodo invalido")
-        if(erros.length > 0)res.status(401).send({sucesso:false,erros:erros})
+        if(erros.length > 0) return res.status(401).send({sucesso:false,erros:erros})
         const response =  await this.service.postFinança({valor, descricao, data, entrada, quitado, idCarteira, idConta, idMetodo});
       if(!response || response.length) throw new Error("response deu erro")
       return res.status(200).send({sucesso:true,dados: response});

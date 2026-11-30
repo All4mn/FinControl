@@ -247,10 +247,7 @@ export class UsuarioService {
     if (!lid) throw new Error("Lid não oferecido");
     const response = await this.repository.getLid(lid);
     if (!response || response.length == 0) {
-      console.log("A pessoa não tem lid, criando um agora");
-      const insert = await this.repository.insertLid(lid);
-
-      return insert;
+      throw new Error("Hash não encontrada");
     }
     return response;
   }

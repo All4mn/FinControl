@@ -59,6 +59,26 @@ DELETE {{url}}/usuarios/1
 ###
 PATCH {{url}}/usuarios/desativar/27
 
+# ==================== RECUPERAÇÃO DE SENHA VIA WHATSAPP ====================
+
+### Solicitar código (informe e-mail ou telefone)
+POST {{url}}/usuarios/recuperar-senha/solicitar
+Content-Type: application/json
+
+{
+  "identificador": "gokugames@gmail.com"
+}
+
+### Redefinir senha com o código recebido no WhatsApp
+POST {{url}}/usuarios/recuperar-senha/redefinir
+Content-Type: application/json
+
+{
+  "identificador": "gokugames@gmail.com",
+  "codigo": "123456",
+  "novaSenha": "novaSenha123"
+}
+
 ###
 GET {{url}}/usuarios/lid/4e1691
 ###

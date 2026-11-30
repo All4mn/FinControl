@@ -154,7 +154,7 @@ export default function Login() {
             </div>
 
             <Link to="/esqueci-senha" className={styles.linkEsqueciSenha}>
-              Esqueci minha senha
+              Esqueci minha senha?
             </Link>
 
             <button

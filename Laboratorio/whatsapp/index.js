@@ -131,7 +131,7 @@ async function tratarResposta(msg, pendente) {
 
   // TODO: enviar objetoFinal para a rota que vai criar a transação.
 
-  const finança = postFinança(objetoFinal)
+  const finança = await postFinança(objetoFinal)
 
   if(finança){
     await responder(
