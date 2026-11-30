@@ -261,8 +261,10 @@ export class UsuarioRepository {
     .select()
     .from(usuario)
     .where(eq(usuario.lid,lid))
+    // console.log(rows);
     
-    return rows[0] ? rows[0] : null
+    // return rows[0] ? rows[0] : null
+    return rows[0]
   }
 
   async insertLid(lid,hash){

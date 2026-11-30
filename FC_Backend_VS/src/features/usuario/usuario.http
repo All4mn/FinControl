@@ -80,7 +80,7 @@ Content-Type: application/json
 }
 
 ###
-GET {{url}}/usuarios/lid/4e1691
+GET {{url}}/usuarios/lid/a
 ###
 PUT {{url}}/usuarios/lid/token/12
 

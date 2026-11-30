@@ -69,7 +69,8 @@ const origemCors = isProduction()
   : optionalEnv("FRONTEND_URL", "http://localhost:5173");
 
 app.register(cors, {
-  origin: origemCors,
+  // origin: origemCors,
+  origin:'*',
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
