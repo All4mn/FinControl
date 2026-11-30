@@ -27,6 +27,14 @@ const buscarTransacoes = async (idsContasPermitidas) => {
   );
 };
 
+const buscarContas = async (idUsuario) => {
+  const resposta = await axios.get(
+    `${API_BASE_URL}/contas/search/${idUsuario}?apenas_ativas=true`,
+    { withCredentials: true, timeout: 20000 },
+  );
+  return resposta.data.dados || [];
+};
+
 const moedaParaCodigo = (nome) => {
   const valor = String(nome || "").toLowerCase();
   if (valor.includes("euro")) return "EUR";
@@ -96,6 +104,15 @@ export default function Transacoes() {
   const [erroForm, setErroForm] = useState("");
   const metodoSelectRef = useRef(null);
 
+  const atualizarContasETransacoes = async () => {
+    const contasAtualizadas = await buscarContas(usuario.id_usuario);
+    const transacoesAtualizadas = await buscarTransacoes(
+      contasAtualizadas.map((conta) => conta.id_conta),
+    );
+    setContas(contasAtualizadas);
+    setTransacoes(transacoesAtualizadas);
+  };
+
   // O reset de falha fica em recarregar(), não aqui: no mount os valores
   // iniciais já servem. Sem o botão de retry, falhaCarregamento ficava travado
   // em true e a tela não saía mais do aviso de erro.
@@ -113,14 +130,14 @@ export default function Transacoes() {
       // allSettled, não all: com all, uma falha só em categorias/métodos descartava
       // também as contas e travava o lançamento de transações.
       const [respostaContas, respostaCategorias, respostaMetodos] = await Promise.allSettled([
-        axios.get(`${API_BASE_URL}/contas/search/${dadosUsuario.id_usuario}?apenas_ativas=true`, { withCredentials: true, timeout: 20000 }),
+        buscarContas(dadosUsuario.id_usuario),
         axios.get(`${API_BASE_URL}/categorias`, { withCredentials: true, timeout: 20000 }),
         axios.get(`${API_BASE_URL}/metodos`, { withCredentials: true, timeout: 20000 }),
       ]);
 
       if (respostaContas.status === "rejected") throw respostaContas.reason;
 
-      const contasDoUsuario = respostaContas.value.data.dados || [];
+      const contasDoUsuario = respostaContas.value;
       setContas(contasDoUsuario);
       setCategorias(respostaCategorias.status === "fulfilled" ? respostaCategorias.value.data.dados || [] : []);
       setMetodos(respostaMetodos.status === "fulfilled" ? respostaMetodos.value.data.dados || [] : []);
@@ -216,6 +233,24 @@ export default function Transacoes() {
     return [...totais.entries()].map(([moeda, valores]) => ({ moeda, ...valores }));
   }, [transacoes]);
 
+  const saldoTotalPorMoeda = useMemo(() => {
+    const totais = new Map();
+    contas.forEach((conta) => {
+      const moeda = conta.moeda || "Real";
+      const chave = conta.id_moeda != null
+        ? String(conta.id_moeda)
+        : moeda.toLocaleLowerCase("pt-BR");
+      const total = totais.get(chave) || { moeda, centavos: 0 };
+      total.centavos += Math.round((Number(conta.saldo_conta) || 0) * 100);
+      totais.set(chave, total);
+    });
+
+    return [...totais.values()].map(({ moeda, centavos }) => ({
+      moeda,
+      valor: centavos / 100,
+    }));
+  }, [contas]);
+
   const abrirNovo = () => {
     setErro("");
     setErroForm("");
@@ -287,8 +322,15 @@ export default function Transacoes() {
       } else {
         await axios.post(`${API_BASE_URL}/transacoes`, dados, config);
       }
-      setTransacoes(await buscarTransacoes(contas.map((conta) => conta.id_conta)));
       fecharForm();
+      try {
+        await atualizarContasETransacoes();
+      } catch (falhaAtualizacao) {
+        setErro(mensagemDoErro(
+          falhaAtualizacao,
+          "Transação salva, mas não foi possível atualizar os saldos das contas.",
+        ));
+      }
     } catch (falha) {
       setErroForm(
         mensagemDoErro(falha, "Não foi possível salvar a transação. Verifique sua conexão e tente novamente."),
@@ -302,9 +344,18 @@ export default function Transacoes() {
     if (!window.confirm(`Arquivar a transação "${transacao.descricao}"?`)) return;
     try {
       await axios.put(`${API_BASE_URL}/transacoes/${transacao.id_transacao}/archive`, {}, { withCredentials: true, timeout: 20000 });
-      setTransacoes(await buscarTransacoes(contas.map((conta) => conta.id_conta)));
     } catch (falha) {
       setErro(mensagemDoErro(falha, "Não foi possível arquivar a transação."));
+      return;
+    }
+
+    try {
+      await atualizarContasETransacoes();
+    } catch (falhaAtualizacao) {
+      setErro(mensagemDoErro(
+        falhaAtualizacao,
+        "Transação arquivada, mas não foi possível atualizar os saldos das contas.",
+      ));
     }
   };
 
@@ -327,6 +378,18 @@ export default function Transacoes() {
             <p className={styles.sobretitulo}>FINANÇAS / MOVIMENTAÇÕES</p>
             <h1>Transações</h1>
             <p className={styles.subtitulo}>Acompanhe o que entra e sai das suas contas.</p>
+            {saldoTotalPorMoeda.length > 0 && (
+              <div className={styles.saldoTotal} aria-label="Saldo total por moeda">
+                <span className={styles.saldoTotalRotulo}>Saldo total</span>
+                <div className={styles.saldoTotalValores}>
+                  {saldoTotalPorMoeda.map((saldo, index) => (
+                    <strong className={styles.saldoTotalValor} key={`${saldo.moeda}-${index}`}>
+                      {formatarMoeda(saldo.valor, saldo.moeda)}
+                    </strong>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <button className={styles.botaoPrimario} onClick={abrirNovo} disabled={!contas.length}>
             <Plus size={18} aria-hidden="true" /> Nova transação
@@ -334,6 +397,21 @@ export default function Transacoes() {
         </div>
 
         {erro && <p className={styles.erro} role="alert">{erro}</p>}
+
+        {contas.length > 0 && (
+          <section className={styles.saldosSection} aria-label="Saldos das contas">
+            <div className={styles.saldosGrid}>
+              {contas.map((conta) => (
+                <article className={styles.saldoConta} key={conta.id_conta}>
+                  <span className={styles.saldoContaNome}>{conta.nome_conta}</span>
+                  <strong className={styles.saldoContaValor}>
+                    {formatarMoeda(conta.saldo_conta, conta.moeda)}
+                  </strong>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className={styles.listaSection}>
           <div className={styles.listaTopo}>

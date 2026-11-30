@@ -42,6 +42,31 @@
   color: #69766e;
 }
 
+.saldoTotal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.saldoTotalRotulo {
+  color: #69766e;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.saldoTotalValores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.saldoTotalValor {
+  color: #17613d;
+  font-size: 1.65rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .botaoPrimario,
 .botaoSecundario {
   min-height: 42px;
@@ -143,6 +168,43 @@
 .resumoNota {
   color: #859189;
   font-size: 0.82rem;
+}
+
+.saldosSection {
+  margin: 12px 0 20px;
+}
+
+.saldosGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  column-gap: 24px;
+}
+
+.saldoConta {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #dce5de;
+  padding: 10px 0;
+}
+
+.saldoContaNome {
+  overflow: hidden;
+  color: #69766e;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saldoContaValor {
+  overflow-wrap: anywhere;
+  color: #203a2b;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .formSection,
@@ -626,6 +688,10 @@
 
   .resumoItem {
     padding: 15px 13px;
+  }
+
+  .saldosGrid {
+    grid-template-columns: 1fr;
   }
 
   .resumoValor {
