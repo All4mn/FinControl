@@ -158,8 +158,9 @@ export class ContaRepository {
       .from(usuario)
       .where(eq(usuario.idUsuario, id));
     return rows[0] ? mapRow(rows[0]) : null;
+  }
     
-     async findContaByLid(lid) {    
+  async findContaByLid(lid) {    
     const rows = await db
       .select({
         id_conta: conta.idConta,

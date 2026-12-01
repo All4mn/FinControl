@@ -162,6 +162,7 @@ client.on("message_create", async (msg) => {
   if (msg.type === "e2e_notification") return;
   if (msg.timestamp < Math.floor(timestamp / 1000)) return;
   if (msg.body.startsWith(PREFIXO_BOT)) return; // resposta do próprio bot
+   if (msg.from.endsWith('@g.us')) return; // ignora grupos
 
   if (msg.fromMe) {
     console.log("eu que falei");
@@ -185,10 +186,14 @@ client.on("message_create", async (msg) => {
     // "!hash": identifica o usuário pela hash temporária e a troca pelo lid.
     if (msg.body.startsWith("!")) {
       const hash = msg.body.slice(1).trim();
+      console.log(hash);
+      
       // retira o @lid, deixando apenas números
       const lid = msg.from.replace("@lid", "");
       // encontra o usuário no BD através da hash
       const respostaCurta = await findInDBByHash(hash);
+      console.log(respostaCurta);
+      
       await responder(
         msg,
         `Ola! ${respostaCurta.nomeUsuario}, seu telefone é o ${respostaCurta.telefoneUsuario} e seu email é o ${respostaCurta.emailUsuario}, e o seu token lid é o ${respostaCurta.lid} e será trocado por ${msg.from}`,

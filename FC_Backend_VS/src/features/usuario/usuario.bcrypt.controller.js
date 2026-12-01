@@ -33,6 +33,11 @@ export class UsuarioBcryptController {
     this.verificarEmail = this.verificarEmail.bind(this);
     this.atualizarPerfil = this.atualizarPerfil.bind(this);
     this.deletarConta = this.deletarConta.bind(this);
+    // no constructor
+this.getLid = this.getLid.bind(this);
+this.getLidById = this.getLidById.bind(this);
+this.insertUserToken = this.insertUserToken.bind(this);
+this.updateHashToLid = this.updateHashToLid.bind(this);
   }
 
   async listar(req, res) {
@@ -315,7 +320,12 @@ export class UsuarioBcryptController {
       }
       return res.status(200).send({ sucesso: true, dados: usuario });
     } catch (err) {
-      return responderErro(res, err, "Erro ao atualizar usuário:", "Erro interno");
+      return responderErro(
+        res,
+        err,
+        "Erro ao atualizar usuário:",
+        "Erro interno",
+      );
     }
   }
 
@@ -371,7 +381,12 @@ export class UsuarioBcryptController {
         .status(200)
         .send({ sucesso: true, existe: !!usuarioExistente });
     } catch (err) {
-      return responderErro(res, err, "Erro ao verificar email:", "Erro interno");
+      return responderErro(
+        res,
+        err,
+        "Erro ao verificar email:",
+        "Erro interno",
+      );
     }
   }
 
@@ -423,7 +438,12 @@ export class UsuarioBcryptController {
       );
       return res.status(200).send({ sucesso: true, dados: usuarioAtualizado });
     } catch (err) {
-      return responderErro(res, err, "Erro ao atualizar perfil:", "Erro interno");
+      return responderErro(
+        res,
+        err,
+        "Erro ao atualizar perfil:",
+        "Erro interno",
+      );
     }
   }
 
@@ -454,5 +474,39 @@ export class UsuarioBcryptController {
       console.error("Erro ao deletar conta:", err.message);
       return res.status(500).send({ sucesso: false, mensagem: "Erro interno" });
     }
+  }
+
+  async getLid(req, res) {
+console.log("ja enviada? ", res.sent);
+
+  try {
+    const { lid } = req.params;
+    const response = await this.service.getLid(lid);
+    return res.status(200).send({ sucesso: true, dados: response });
+  } catch (err) {
+    return responderErro(res, err, "Erro ao buscar lid:", "Erro interno");
+  }
+}
+  
+
+  async getLidById(req, res) {
+    const { id } = req.params;
+
+    const response = await this.service.getLidById(id);
+
+    return res.status(200).send({ status: true, dados: response });
+  }
+
+  async insertUserToken(req, res) {
+    const { id } = req.params;
+    const response = await this.service.insertUserToken(id);
+    return res.status(200).send({ sucesso: true, mensagem: response });
+  }
+
+  async updateHashToLid(req, res) {
+    const { lid, hash } = req.params;
+    console.log(lid, hash);
+    const response = await this.service.updateHashToLid(lid, hash);
+    return res.status(200).send({ sucesso: true, mensagem: response });
   }
 }
