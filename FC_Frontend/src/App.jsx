@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/landingpage/LandingPage.jsx";
 import Login from "./pages/login/Login.jsx";
+import RecuperarSenha from "./pages/recuperarSenha/RecuperarSenha.jsx";
 import Cadastro from "./pages/cadastro/Cadastro.jsx";
 import CompletarCadastro from "./pages/completarCadastro/CompletarCadastro.jsx";
 import Dashboard from "./pages/dashboard/Dashboard.jsx";
@@ -18,8 +20,14 @@ import CarteiraHasConta from "./pages/carteiraHasConta/CarteiraHasConta.jsx";
 import Transacoes from "./pages/transacoes/Transacoes.jsx";
 import Arquivados from "./pages/transacoes/Arquivados.jsx";
 import Relatorios from "./pages/relatorios/Relatorios.jsx";
+import Configuracoes from "./pages/configuracoes/Configuracoes.jsx";
+import { applyAccessibilityPreferences } from "./utils/accessibilityPreferences.js";
 
 export default function App() {
+  useEffect(() => {
+    applyAccessibilityPreferences();
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>
@@ -27,7 +35,10 @@ export default function App() {
 
         <Route path="/login" element={<Login />} />
 
+        <Route path="/esqueci-senha" element={<RecuperarSenha />} />
+
         <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="/configuracoes" element={<Configuracoes />} />
 
         <Route path="/completar-cadastro" element={<CompletarCadastro />} />
 

@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
 import Header from "../../components/componentesPadrao/header/Header";
 import Footer from "../../components/componentesPadrao/footer/Footer";
 import styles from "./Cadastro.module.css";
+import BotaoAcessibilidade from "../../components/acessibilidade/BotaoAcessibilidade.jsx";
 import { useCadastro } from "./useCadastro";
 
 export default function Cadastro() {
@@ -10,13 +12,18 @@ export default function Cadastro() {
     mostrarSenha,
     mostrarConfirmarSenha,
     carregando,
+    carregandoGoogle,
     erro,
+    setErro,
     handleChange,
     handleTelefoneChange,
     handleSubmit,
     toggleMostrarSenha,
     toggleMostrarConfirmarSenha,
+    handleGoogleCredentialResponse,
   } = useCadastro();
+
+  const erroTelefone = /telefone/i.test(erro) && !/e-mail/i.test(erro);
 
   return (
     <div className={styles.page}>
@@ -27,7 +34,7 @@ export default function Cadastro() {
           <h1 className={styles.titulo}>Crie sua Conta</h1>
 
           {erro && (
-            <div className={styles.erro}>
+            <div className={styles.erro} role="alert">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="20"
@@ -107,7 +114,11 @@ export default function Cadastro() {
             </div>
 
             <div className={styles.campo}>
-              <div className={styles.inputWrapper}>
+              <div
+                className={`${styles.inputWrapper} ${
+                  erroTelefone ? styles.inputWrapperErro : ""
+                }`}
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
@@ -130,6 +141,7 @@ export default function Cadastro() {
                   onChange={handleTelefoneChange}
                   className={styles.input}
                   autoComplete="tel"
+                  aria-invalid={erroTelefone}
                 />
               </div>
             </div>
@@ -283,6 +295,27 @@ export default function Cadastro() {
             </button>
           </form>
 
+          <div className={styles.divisor}>
+            <span>ou</span>
+          </div>
+
+          <GoogleLogin
+            text="signup_with"
+            shape="rectangular"
+            width={300}
+            locale="pt-BR"
+            containerProps={{
+              style: {
+                pointerEvents: carregandoGoogle ? "none" : "auto",
+                opacity: carregandoGoogle ? 0.6 : 1,
+              },
+            }}
+            onSuccess={handleGoogleCredentialResponse}
+            onError={() =>
+              setErro("Erro ao cadastrar com Google. Tente novamente.")
+            }
+          />
+
           <p className={styles.linkLogin}>
             Já tem uma conta? <Link to="/login">Faça login</Link>
           </p>
@@ -291,20 +324,7 @@ export default function Cadastro() {
 
       <Footer />
 
-      <button
-        className={styles.btnAcessibilidade}
-        aria-label="Opções de acessibilidade"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-        >
-          <path d="M12 2C13.1 2 14 2.9 14 4C14 5.1 13.1 6 12 6C10.9 6 10 5.1 10 4C10 2.9 10.9 2 12 2ZM21 9H15V22H13V16H11V22H9V9H3V7H21V9Z" />
-        </svg>
-      </button>
+      <BotaoAcessibilidade />
     </div>
   );
 }

@@ -1,0 +1,5 @@
+@url = http://localhost:3000/carteiras
+
+
+###
+GET {{url}}/lid/a

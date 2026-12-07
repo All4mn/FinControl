@@ -16,4 +16,7 @@ export async function transacaoRoutes(app) {
   app.post("/", { preHandler: [requireAuth] }, transacaoController.criar);
   app.put("/:id", { preHandler: [requireAuth] }, transacaoController.atualizar);
   app.delete("/:id", { preHandler: [requireAuth] }, transacaoController.deletar);
+  app.post('/lid', async (req,res)=>{
+  return transacaoController.postFinança(req,res)
+  })
 }

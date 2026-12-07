@@ -42,6 +42,31 @@
   color: #69766e;
 }
 
+.saldoTotal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.saldoTotalRotulo {
+  color: #69766e;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.saldoTotalValores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.saldoTotalValor {
+  color: #17613d;
+  font-size: 1.65rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .botaoPrimario,
 .botaoSecundario {
   min-height: 42px;
@@ -143,6 +168,43 @@
 .resumoNota {
   color: #859189;
   font-size: 0.82rem;
+}
+
+.saldosSection {
+  margin: 12px 0 20px;
+}
+
+.saldosGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  column-gap: 24px;
+}
+
+.saldoConta {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #dce5de;
+  padding: 10px 0;
+}
+
+.saldoContaNome {
+  overflow: hidden;
+  color: #69766e;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saldoContaValor {
+  overflow-wrap: anywhere;
+  color: #203a2b;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .formSection,
@@ -305,6 +367,7 @@
 
 .controles {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -358,6 +421,54 @@
   color: #26392d;
   font: inherit;
   font-size: 0.84rem;
+}
+
+.periodo {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.campoData {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #758178;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.campoData input {
+  width: 100%;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  border: 1px solid #dce5de;
+  border-radius: 5px;
+  background: #fff;
+  color: #26392d;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 450;
+  text-transform: none;
+}
+
+.limparDatas {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 0 8px;
+  background: transparent;
+  color: #197149;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.limparDatas:hover {
+  background: #edf3ef;
 }
 
 .tabelaRolagem {
@@ -505,6 +616,11 @@
   font-size: 0.9rem;
 }
 
+.erroForm {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .estado {
   padding: 28px 0;
   color: #66746b;
@@ -574,6 +690,10 @@
     padding: 15px 13px;
   }
 
+  .saldosGrid {
+    grid-template-columns: 1fr;
+  }
+
   .resumoValor {
     font-size: 1.15rem;
   }
@@ -600,6 +720,17 @@
 
   .busca {
     width: 100%;
+  }
+
+  .periodo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    align-items: end;
+  }
+
+  .limparDatas {
+    grid-column: 1 / -1;
   }
 
   .formSection {

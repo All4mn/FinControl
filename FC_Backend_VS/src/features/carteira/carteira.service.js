@@ -96,4 +96,9 @@ export class CarteiraService {
     const rows = await this.repository.findByUsuario(id_usuario);
     return this.formatCarteira(rows);
   }
+  
+  async findUserCarteiraByLid(lid){
+    const response = await this.repository.findUserCarteiraByLid(lid);
+  return response;
+  } 
 }

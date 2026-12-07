@@ -74,6 +74,15 @@
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
 }
 
+.inputWrapperErro {
+  border-color: #dc2626;
+}
+
+.inputWrapperErro:focus-within {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
 .icone {
   color: #9ca3af;
   flex-shrink: 0;
@@ -148,6 +157,26 @@
   }
 }
 
+.divisor {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.divisor::before,
+.divisor::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #d1d5db;
+}
+
+.divisor span {
+  color: #9ca3af;
+  font-size: 0.9rem;
+}
+
 .linkLogin {
   text-align: center;
   margin-top: 1.5rem;
@@ -163,30 +192,6 @@
 
 .linkLogin a:hover {
   text-decoration: underline;
-}
-
-.btnAcessibilidade {
-  position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
-  background: #1e40af;
-  border: none;
-  border-radius: 50%;
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  cursor: pointer;
-  box-shadow: 0 4px 20px rgba(30, 64, 175, 0.4);
-  transition: all 0.2s ease;
-  z-index: 50;
-}
-
-.btnAcessibilidade:hover {
-  transform: scale(1.1);
-  box-shadow: 0 6px 25px rgba(30, 64, 175, 0.5);
 }
 
 @media (max-width: 640px) {

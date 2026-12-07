@@ -159,4 +159,15 @@ export class CarteiraRepository {
       .returning();
     return mapRows(rows);
   }
+
+  async findUserCarteiraByLid(lid) {
+    const [idCarteira] = await db
+    .select({ idCarteira: carteira.idCarteira })
+    .from(carteira)
+    .innerJoin(usuario, eq(usuario.idUsuario, carteira.idUsuario))
+    .where(eq(usuario.lid, lid));
+ 
+    
+    return idCarteira;
+  }
 }

@@ -1,11 +1,9 @@
-import React from "react";
 import Header from "../../components/componentesPadrao/header/Header";
 import Footer from "../../components/componentesPadrao/footer/Footer";
 import styles from "./StatusUsuario.module.css";
 import { useStatusUsuario } from "./useStatusUsuario";
-import StatusUsuarioCard from "./components/StatusUsuarioCard/StatusUsuarioCard.jsx";
-import FormStatusUsuario from "./components/StatusUsuarioFeedback/StatusUsuarioFeedback.jsx";
-import TableStatusUsuario from "../../components/componentesPadrao/table/TableStatusUsuario.jsx";
+import FormStatusUsuario from "../../components/componentesPadrao/formStatusUsuario/FormStatusUsuario.jsx";
+import TableStatusUsuario from "../../components/componentesPadrao/tableStatusUsuario/TableStatusUsuario.jsx";
 
 export default function StatusUsuario() {
   const {

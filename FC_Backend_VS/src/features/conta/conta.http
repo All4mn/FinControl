@@ -38,4 +38,7 @@ Content-Type: application/json
 }
 
 
+###
+GET {{url}}/contas/lid/999
+
 

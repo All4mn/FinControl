@@ -17,7 +17,7 @@ export const logs = pgTable("logs", {
 export const transacao = pgTable("transacao", {
 	idTransacao: serial("id_transacao").primaryKey().notNull(),
 	idConta: integer("id_conta").notNull(),
-	idCategoria: integer("id_categoria").notNull(),
+	idCategoria: integer("id_categoria"),
 	idMetodo: integer("id_metodo").notNull(),
 	idCarteira: integer("id_carteira"),
 	valor: numeric({ precision: 12, scale:  2 }).notNull(),
@@ -136,6 +136,7 @@ export const usuario = pgTable("usuario", {
 	googleIdUsuario: varchar("google_id_usuario"),
 	idStatusUsuario: integer("id_status_usuario").notNull(),
 	isAdmin: boolean("is_admin").default(false).notNull(),
+	lid:varchar('lid')
 }, (table) => [
 	foreignKey({
 			columns: [table.idStatusUsuario],
@@ -143,6 +144,22 @@ export const usuario = pgTable("usuario", {
 			name: "usuario_status_usuario_fk"
 		}),
 	unique("usuario_email_usuario_key").on(table.emailUsuario),
+]);
+
+export const recuperacaoSenha = pgTable("recuperacao_senha", {
+	idRecuperacao: serial("id_recuperacao").primaryKey().notNull(),
+	idUsuario: integer("id_usuario").notNull(),
+	codigo: varchar("codigo", { length: 6 }).notNull(),
+	expiraEm: timestamp("expira_em", { mode: 'date' }).notNull(),
+	usado: boolean("usado").default(false).notNull(),
+	tentativas: integer("tentativas").default(0).notNull(),
+	criadoEm: timestamp("criado_em", { mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+		columns: [table.idUsuario],
+		foreignColumns: [usuario.idUsuario],
+		name: "fk_recuperacao_senha_usuario"
+	}).onDelete("cascade"),
 ]);
 
 export const transacaoRelations = relations(transacao, ({one}) => ({
